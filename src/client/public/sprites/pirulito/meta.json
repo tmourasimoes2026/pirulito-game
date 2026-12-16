@@ -1,0 +1,37 @@
+{
+  "idle": {
+    "frames": 8,
+    "frameW": 192,
+    "frameH": 192,
+    "duration": 4,
+    "bytes": 139928
+  },
+  "walk": {
+    "frames": 10,
+    "frameW": 192,
+    "frameH": 192,
+    "duration": 0.933,
+    "bytes": 181818
+  },
+  "jump": {
+    "frames": 8,
+    "frameW": 192,
+    "frameH": 192,
+    "duration": 0.867,
+    "bytes": 132437
+  },
+  "punch": {
+    "frames": 8,
+    "frameW": 192,
+    "frameH": 192,
+    "duration": 4.3,
+    "bytes": 146031
+  },
+  "kick": {
+    "frames": 8,
+    "frameW": 192,
+    "frameH": 192,
+    "duration": 1.4,
+    "bytes": 142710
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "idle": {
+    "frames": 12,
+    "frameW": 256,
+    "frameH": 224,
+    "duration": 3.733,
+    "bytes": 477027
+  },
+  "walk": {
+    "frames": 12,
+    "frameW": 256,
+    "frameH": 224,
+    "duration": 1.033,
+    "bytes": 488349
+  },
+  "jump": {
+    "frames": 10,
+    "frameW": 256,
+    "frameH": 224,
+    "duration": 0.867,
+    "bytes": 422546
+  },
+  "capoeira": {
+    "frames": 16,
+    "frameW": 256,
+    "frameH": 224,
+    "duration": 4.833,
+    "bytes": 664554
+  },
+  "punch": {
+    "frames": 10,
+    "frameW": 256,
+    "frameH": 224,
+    "duration": 7.3,
+    "bytes": 409748
+  },
+  "combo": {
+    "frames": 14,
+    "frameW": 256,
+    "frameH": 224,
+    "duration": 2.467,
+    "bytes": 581802
+  },
+  "hurt": {
+    "frames": 10,
+    "frameW": 256,
+    "frameH": 224,
+    "duration": 3.467,
+    "bytes": 414431
+  },
+  "defeat": {
+    "frames": 12,
+    "frameW": 256,
+    "frameH": 224,
+    "duration": 2.267,
+    "bytes": 481451
+  },
+  "victory": {
+    "frames": 10,
+    "frameW": 256,
+    "frameH": 224,
+    "duration": 8.0,
+    "bytes": 425833
+  }
+}

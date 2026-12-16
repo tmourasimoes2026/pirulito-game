@@ -1,0 +1,35 @@
+{
+  "barMazolaTv": {
+    "youtubeUrl": "https://youtu.be/1AE1qFdog_Y",
+    "startSeconds": 60
+  },
+  "jukebox": [
+    {
+      "id": "elvis",
+      "icon": "🎸",
+      "title": "Elvis Presley",
+      "subtitle": "Jailhouse Rock",
+      "audioUrl": "./audio/jukebox/elvis.mp3",
+      "youtubeUrl": "https://www.youtube.com/watch?v=gj0Rz-uP4Mk&list=RDgj0Rz-uP4Mk&start_radio=1",
+      "startSeconds": 45
+    },
+    {
+      "id": "thriller",
+      "icon": "🧟",
+      "title": "Michael Jackson",
+      "subtitle": "Thriller",
+      "audioUrl": "./audio/jukebox/thriller.mp3",
+      "youtubeUrl": "https://www.youtube.com/watch?v=sOnqjkJTMaA&list=RDsOnqjkJTMaA&start_radio=1",
+      "startSeconds": 170
+    },
+    {
+      "id": "eduardo",
+      "icon": "🚲",
+      "title": "Renato Russo",
+      "subtitle": "Eduardo e Mônica",
+      "audioUrl": "./audio/jukebox/eduardo.mp3",
+      "youtubeUrl": "https://www.youtube.com/watch?v=_2tZa12-CYw&list=RD_2tZa12-CYw&start_radio=1",
+      "startSeconds": 30
+    }
+  ]
+}

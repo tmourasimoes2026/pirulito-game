@@ -1,0 +1,41 @@
+#!/bin/bash
+set -u
+
+GAME_URL="http://169.58.178.228:8080/"
+PROFILE_DIR="$HOME/Library/Application Support/PirulitoGame/Profile"
+
+check_server() {
+  curl -fsSL --max-time 3 -o /dev/null "$GAME_URL"
+}
+
+while ! check_server; do
+  CHOICE=$(osascript -e 'button returned of (display dialog "Nao foi possivel conectar ao servidor do jogo Pirulito.\n\nVerifique sua conexao com a internet e tente novamente.\n\nServidor: http://169.58.178.228:8080/" with title "Pirulito - Condominio Carpe Diem" buttons {"Sair", "Tentar novamente"} default button "Tentar novamente" with icon caution)' 2>/dev/null || echo "Sair")
+  if [ "$CHOICE" != "Tentar novamente" ]; then
+    exit 0
+  fi
+done
+
+mkdir -p "$PROFILE_DIR"
+
+BROWSERS=(
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+  "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
+  "/Applications/Chromium.app/Contents/MacOS/Chromium"
+)
+
+for BROWSER in "${BROWSERS[@]}"; do
+  if [ -x "$BROWSER" ]; then
+    "$BROWSER" \
+      --app="$GAME_URL" \
+      --user-data-dir="$PROFILE_DIR" \
+      --window-size=1280,760 \
+      --start-maximized \
+      --autoplay-policy=no-user-gesture-required \
+      --disable-features=TranslateUI >/dev/null 2>&1 &
+    exit 0
+  fi
+done
+
+open "$GAME_URL"
+exit 0

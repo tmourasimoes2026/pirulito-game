@@ -1,0 +1,29 @@
+====================================================================
+  PIRULITO — CONDOMÍNIO CARPE DIEM
+  Desenvolvido por Nillnex
+====================================================================
+
+O QUE É O JOGO?
+--------------------------------------------------------------------
+Pirulito — Condomínio Carpe Diem é um jogo arcade 2D divertido e
+cheio de humor, ambientado nas ruas, casas, rio e segredos do
+Condomínio Carpe Diem!
+
+Nesta aventura você vai:
+  • Coletar lixeiras espalhadas pelo condomínio
+  • Enfrentar capivaras, ladrões de carteira e chefões
+  • Conversar com os moradores e desbloquear itens especiais
+  • Jogar sempre na versão mais atualizada pela internet
+
+QUEM DESENVOLVEU?
+--------------------------------------------------------------------
+Criação e desenvolvimento: Nillnex
+
+SOBRE ESTA INSTALAÇÃO
+--------------------------------------------------------------------
+• Pasta padrão: C:\pirulito\
+• Cria atalhos no Menu Iniciar e na Área de Trabalho (opcional)
+• Caso queira remover no futuro, basta abrir este mesmo instalador
+  ou usar "Aplicativos Instalados" do Windows.
+
+Clique em "Avançar" para continuar a instalação!

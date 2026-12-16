@@ -1,0 +1,242 @@
+{
+  "versaoAtual": "V.1.10038",
+  "major": 1,
+  "build": 10038,
+  "atualizadoEm": "2026-11-29 12:03:04",
+  "historico": [
+    {
+      "versao": "V.1.10038",
+      "build": 10038,
+      "dataHora": "2026-11-29 12:03:04",
+      "descricao": "Contador regressivo de objetivo no topo do HUD (Lixeiras, Fase Skin, Rio e Bike)"
+    },
+    {
+      "versao": "V.1.10037",
+      "build": 10037,
+      "dataHora": "2026-11-29 11:51:03",
+      "descricao": "3 dublagens do Pedro com Lip-Sync, SFX Portal, SFX Cadeado e pausa no Quiz do Hiago"
+    },
+    {
+      "versao": "V.1.10036",
+      "build": 10036,
+      "dataHora": "2026-11-29 11:33:24",
+      "descricao": "Cards de historia (5s auto + pre-load sem flash), vozes do Filipinho (Kombi/Lareira) e SFX espacial do Cometa"
+    },
+    {
+      "versao": "V.1.10035",
+      "build": 10035,
+      "dataHora": "2026-11-29 11:13:01",
+      "descricao": "Dublagem da Manu com Lip-Sync e efeito de chuva continua na Fase 10"
+    },
+    {
+      "versao": "V.1.10034",
+      "build": 10034,
+      "dataHora": "2026-11-29 10:50:52",
+      "descricao": "Pirulito 2D oficial como padrao e atalho Ctrl+6 para alternar versao 3D"
+    },
+    {
+      "versao": "V.1.10033",
+      "build": 10033,
+      "dataHora": "2026-11-29 10:47:07",
+      "descricao": "Avanco automatico por timer no Proxima Fase e clique para fechar janela de conquista"
+    },
+    {
+      "versao": "V.1.10032",
+      "build": 10032,
+      "dataHora": "2026-11-29 10:42:31",
+      "descricao": "Proxima Fase em todas as fases, SFX morcego, recuperacao de carteira (+5 moedas), Lip-Sync Fernando e 5 Chefoes"
+    },
+    {
+      "versao": "V.1.10031",
+      "build": 10031,
+      "dataHora": "2026-11-28 22:39:09",
+      "descricao": "Removido bloco residual do 3D que ainda sobrepunha o Pirulito 2D HD"
+    },
+    {
+      "versao": "V.1.10030",
+      "build": 10030,
+      "dataHora": "2026-11-28 22:28:12",
+      "descricao": "Pirulito 2D HD com rosto fiel a foto, barbinha rala e corpo meio gordinho (100% compativel com roupas e itens)"
+    },
+    {
+      "versao": "V.1.10029",
+      "build": 10029,
+      "dataHora": "2026-11-28 19:51:49",
+      "descricao": "Suporte completo a vestuario, alimentos, armas e botao 3D/2D no Pirulito 3D"
+    },
+    {
+      "versao": "V.1.10028",
+      "build": 10028,
+      "dataHora": "2026-11-28 16:17:58",
+      "descricao": "Pirulito 3D integrado no Tanque, Patinete, Vassoura, Bike e Caiaque"
+    },
+    {
+      "versao": "V.1.10027",
+      "build": 10027,
+      "dataHora": "2026-11-28 16:09:04",
+      "descricao": "Ajuste da altura dos pes do Pirulito 3D para encostar exatamente no chao/sombra"
+    },
+    {
+      "versao": "V.1.10026",
+      "build": 10026,
+      "dataHora": "2026-11-28 15:49:42",
+      "descricao": "Pirulito 3D animado via Sprite Sheets transparentes (idle, walk, jump, punch, kick)"
+    },
+    {
+      "versao": "V.1.10025",
+      "build": 10025,
+      "dataHora": "2026-11-28 13:44:27",
+      "descricao": "Adicionados SFX de ratos passando na tela e patos no rio sem sobreposicao"
+    },
+    {
+      "versao": "V.1.10024",
+      "build": 10024,
+      "dataHora": "2026-11-28 13:38:39",
+      "descricao": "Zumbido sutil de moscas (sfx-moscas.mp3) nas lixeiras sujas com simulação de distância e estéreo"
+    },
+    {
+      "versao": "V.1.10023",
+      "build": 10023,
+      "dataHora": "2026-11-28 13:34:37",
+      "descricao": "Correção do volume do som da Bike (+24 dB) + Coruja (sfx-coruja.mp3) com simulação de distância e estéreo na Fase da Bike"
+    },
+    {
+      "versao": "V.1.10022",
+      "build": 10022,
+      "dataHora": "2026-11-28 13:27:54",
+      "descricao": "Novas falas da Milena: início do duelo Rato-Aranha (milena-rato.mp3) e segredo Chico e Bento (milena-passear.mp3)"
+    },
+    {
+      "versao": "V.1.10021",
+      "build": 10021,
+      "dataHora": "2026-11-28 13:22:11",
+      "descricao": "NPC Nato sem camisa com pelos no peito + novos áudios limpos e nivelados da Milena (Oi gatinho / Obrigado gatinho)"
+    },
+    {
+      "versao": "V.1.10020",
+      "build": 10020,
+      "dataHora": "2026-11-28 13:14:54",
+      "descricao": "Som real do gatinho (sfx-gato.mp3) ao passar em frente à casa do gatinho (Casa 24 / Casa 23 na Fase 10) e ao clicar na Gatinha"
+    },
+    {
+      "versao": "V.1.10019",
+      "build": 10019,
+      "dataHora": "2026-11-28 13:04:24",
+      "descricao": "Ajuste de volume limpo (+20 dB) na voz do Ale (ale.mp3)"
+    },
+    {
+      "versao": "V.1.10018",
+      "build": 10018,
+      "dataHora": "2026-11-28 12:59:12",
+      "descricao": "Nova fala da Dani ao entregar a Vassoura Voadora (dani-vassoura.mp3) + sincronização de dani.mp3"
+    },
+    {
+      "versao": "V.1.10017",
+      "build": 10017,
+      "dataHora": "2026-11-28 12:41:06",
+      "descricao": "Novos efeitos e vozes: Véio do Saco na Bike, Ladrão 'Peguei!', Vaca mugindo, som contínuo da Bike andando (Fase 12 e crianças Fase 5), Capivara de Ouro e matar Ladrão/Gangster"
+    },
+    {
+      "versao": "V.1.10016",
+      "build": 10016,
+      "dataHora": "2026-11-28 12:30:02",
+      "descricao": "Correção de cortes de áudio: 33 vozes limpas sem silenceremove (0,99 MB) + Michael Jackson canal independente + Ale, Luiz Felipe e Guina Fase 11 completos"
+    },
+    {
+      "versao": "V.1.10015",
+      "build": 10015,
+      "dataHora": "2026-11-28 12:20:55",
+      "descricao": "5 novos efeitos sonoros reais compactados (-49,9%) com áudio espacial 3D para Trenó, Avião e Nave do ET + Ouro/Diamante e Conquistas"
+    },
+    {
+      "versao": "V.1.10014",
+      "build": 10014,
+      "dataHora": "2026-11-28 12:15:28",
+      "descricao": "Correção do ganho acumulado e volume das vozes (0.62) + Milena limpa + Encomendas vermelhas armadilha na Fase do Armário"
+    },
+    {
+      "versao": "V.1.10013",
+      "build": 10013,
+      "dataHora": "2026-11-28 12:08:59",
+      "descricao": "33 novas dublagens compactadas (-65,9%) + Lip-Sync real via AnalyserNode + Papai Noel espacial 3D no céu do Natal"
+    },
+    {
+      "versao": "V.1.10012",
+      "build": 10012,
+      "dataHora": "2026-11-28 10:30:47",
+      "descricao": "Trilhas MP3 exclusivas em loop gapless para todas as 12 fases e 5 chefões (compactadas -51,3%) + volume de fundo e ducking nas falas"
+    },
+    {
+      "versao": "V.1.10011",
+      "build": 10011,
+      "dataHora": "2026-11-28 08:36:38",
+      "descricao": "Correção completa do Tour, Guia de 12 Fases, barra de controles do Menu e textos de teclas"
+    },
+    {
+      "versao": "V.1.10010",
+      "build": 10010,
+      "dataHora": "2026-11-27 20:02:08",
+      "descricao": "Fase da Lareira: 4 passarinhos + poças fora dos botões virtuais + Zero Cache HTTP no client/servidor"
+    },
+    {
+      "versao": "V.1.10009",
+      "build": 10009,
+      "dataHora": "2026-11-27 18:52:48",
+      "descricao": "Fase da Lareira recomeça ao atingir 3 poças d'água ou 2 passarinhos simultâneos + contadores visuais"
+    },
+    {
+      "versao": "V.1.10008",
+      "build": 10008,
+      "dataHora": "2026-11-27 18:50:00",
+      "descricao": "12 ilustrações exclusivas para os cards iniciais de história das Fases 8, 9, 10 e 11"
+    },
+    {
+      "versao": "V.1.10007",
+      "build": 10007,
+      "dataHora": "2026-11-27 18:43:45",
+      "descricao": "Correção dos cards iniciais de história das Fases 8, 9, 10, 11 e 12"
+    },
+    {
+      "versao": "V.1.10006",
+      "build": 10006,
+      "dataHora": "2026-11-27 18:38:36",
+      "descricao": "Pausa automática do jogo atrás na Mochila/Conquista + Papai Noel com trenó e 3 renas no céu da Fase de Natal"
+    },
+    {
+      "versao": "V.1.10005",
+      "build": 10005,
+      "dataHora": "2026-11-27 18:05:43",
+      "descricao": "Correção da fala e voz da NPC Dani (Casa 14) ao clicar e hitbox ampliada"
+    },
+    {
+      "versao": "V.1.10004",
+      "build": 10004,
+      "dataHora": "2026-11-27 18:00:35",
+      "descricao": "Pirulito fala Bora joga mestre!!! com voz MP3 e boca animada após 20s parado sem mexer nada (pausando em pausa/mochila)"
+    },
+    {
+      "versao": "V.1.10003",
+      "build": 10003,
+      "dataHora": "2026-11-27 17:57:26",
+      "descricao": "Pirulito fecha olhos e mexe boca na Capivara/Ladrão + 7 crianças e 4 famílias fantasiadas pacíficas na Fase Halloween"
+    },
+    {
+      "versao": "V.1.10002",
+      "build": 10002,
+      "dataHora": "2026-11-27 17:51:08",
+      "descricao": "Michael Jackson na Casa 15 exclusivo da Fase Halloween (dispara 1x a cada início da fase)"
+    },
+    {
+      "versao": "V.1.10001",
+      "build": 10001,
+      "dataHora": "2026-11-27 17:47:04",
+      "descricao": "NPC Michael Jackson abrindo a porta da Casa 15 (Guina) na primeira passagem, mexendo a boca e tocando micke.mp3"
+    },
+    {
+      "versao": "V.1.10000",
+      "build": 10000,
+      "dataHora": "2026-11-27 17:36:00",
+      "descricao": "Versão inicial com controle de versão visível no HUD (V.1.10000) e versoes.json, bloqueio do botão Continuar ao mudar de nível no Menu, troca de nível na Pausa exigindo Novo Jogo, otimização de cards/backdrops/vídeo, correções anti-exploit do ranking e PostgreSQL protegido por .env."
+    }
+  ]
+}

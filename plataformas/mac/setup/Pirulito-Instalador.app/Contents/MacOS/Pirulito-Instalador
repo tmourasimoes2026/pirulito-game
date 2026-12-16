@@ -1,0 +1,87 @@
+#!/bin/bash
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+RES_DIR="$(cd "$SCRIPT_DIR/../Resources" && pwd)"
+EMBEDDED_APP="$RES_DIR/Pirulito.app"
+ICON_PATH="$RES_DIR/pirulito.icns"
+
+SYS_TARGET="/Applications/Pirulito.app"
+USER_TARGET="$HOME/Applications/Pirulito.app"
+
+find_installed_app() {
+  if [ -d "$SYS_TARGET" ]; then
+    echo "$SYS_TARGET"
+  elif [ -d "$USER_TARGET" ]; then
+    echo "$USER_TARGET"
+  else
+    echo ""
+  fi
+}
+
+choose_install_target() {
+  if [ -w "/Applications" ]; then
+    echo "$SYS_TARGET"
+  else
+    mkdir -p "$HOME/Applications"
+    echo "$USER_TARGET"
+  fi
+}
+
+do_install() {
+  local TARGET
+  TARGET="$(choose_install_target)"
+  rm -rf "$TARGET"
+  cp -R "$EMBEDDED_APP" "$TARGET"
+  chmod +x "$TARGET/Contents/MacOS/Pirulito"
+  xattr -dr com.apple.quarantine "$TARGET" >/dev/null 2>&1 || true
+
+  local NEXT
+  NEXT=$(osascript -e "button returned of (display dialog \"Pirulito — Condominio Carpe Diem foi instalado com sucesso!\n\nLocal: $TARGET\nDesenvolvido por: Nillnex\" with title \"Instalacao Concluida — Nillnex\" buttons {\"Fechar\", \"Abrir Jogo Agora\"} default button \"Abrir Jogo Agora\" with icon POSIX file \"$ICON_PATH\")" 2>/dev/null || echo "Fechar")
+  if [ "$NEXT" = "Abrir Jogo Agora" ]; then
+    open "$TARGET"
+  fi
+}
+
+do_uninstall() {
+  local INSTALLED="$1"
+  local CONFIRM
+  CONFIRM=$(osascript -e "button returned of (display dialog \"Deseja realmente remover o jogo Pirulito — Condominio Carpe Diem?\n\nSera removido de: $INSTALLED\" with title \"Confirmar Remocao — Nillnex\" buttons {\"Cancelar\", \"Remover Jogo\"} default button \"Cancelar\" with icon POSIX file \"$ICON_PATH\")" 2>/dev/null || echo "Cancelar")
+  if [ "$CONFIRM" != "Remover Jogo" ]; then
+    exit 0
+  fi
+
+  rm -rf "$INSTALLED"
+  rm -rf "$HOME/Library/Application Support/PirulitoGame"
+
+  osascript -e "display dialog \"O jogo Pirulito — Condominio Carpe Diem foi removido com sucesso do seu Mac.\" with title \"Remocao Concluida — Nillnex\" buttons {\"OK\"} default button \"OK\" with icon POSIX file \"$ICON_PATH\"" >/dev/null 2>&1 || true
+}
+
+INSTALLED_PATH="$(find_installed_app)"
+
+if [ -n "$INSTALLED_PATH" ]; then
+  ACTION=$(osascript -e "button returned of (display dialog \"Pirulito — Condominio Carpe Diem\nDesenvolvido por Nillnex\n\nO jogo ja esta instalado em:\n$INSTALLED_PATH\n\nO que voce deseja fazer?\" with title \"Pirulito — Setup (Nillnex)\" buttons {\"Remover Jogo\", \"Reinstalar\", \"Abrir Jogo\"} default button \"Abrir Jogo\" with icon POSIX file \"$ICON_PATH\")" 2>/dev/null || echo "")
+
+  case "$ACTION" in
+    "Abrir Jogo")
+      open "$INSTALLED_PATH"
+      ;;
+    "Reinstalar")
+      do_install
+      ;;
+    "Remover Jogo")
+      do_uninstall "$INSTALLED_PATH"
+      ;;
+    *)
+      exit 0
+      ;;
+  esac
+  exit 0
+fi
+
+WELCOME=$(osascript -e "button returned of (display dialog \"PIRULITO — CONDOMINIO CARPE DIEM\nDesenvolvido por Nillnex\n\nO QUE E O JOGO?\nUma aventura arcade 2D divertida e cheia de humor no Condominio Carpe Diem! Colete lixeiras, enfrente capivaras, ladroes e chefoes, converse com os moradores e desbloqueie itens especiais.\n\n• Instalacao na pasta Aplicativos (Mac Intel e Apple Silicon)\n• Sempre atualizado automaticamente pela internet\n• Para remover no futuro, basta abrir este mesmo instalador\" with title \"Instalador Oficial — Pirulito (Nillnex)\" buttons {\"Cancelar\", \"Instalar Agora\"} default button \"Instalar Agora\" with icon POSIX file \"$ICON_PATH\")" 2>/dev/null || echo "Cancelar")
+
+if [ "$WELCOME" = "Instalar Agora" ]; then
+  do_install
+fi
+exit 0

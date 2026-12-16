@@ -1,0 +1,47 @@
+# Dependências e build web (Node / Vite)
+node_modules/
+dist/
+.vite/
+
+# Variáveis de ambiente, credenciais e certificados
+.env
+.env.*
+!.env.example
+cx-contabo.json
+external/certs/
+*.key
+*.pem
+*.keystore
+*.jks
+
+# Dados locais e backups
+backup/
+external/
+
+# Artefatos de build multiplataforma
+*.apk
+*.aab
+plataformas/windows/*.exe
+plataformas/windows/setup/*.exe
+plataformas/windows/setup/Output/
+plataformas/mac/Pirulito.app/
+plataformas/mac/*.zip
+plataformas/mac/*.dmg
+plataformas/mac/setup/*.dmg
+plataformas/mac/setup/*.pkg
+plataformas/snes/build/
+plataformas/snes/*.sfc
+plataformas/snes/*.sym
+
+# Logs e temporários
+*.log
+npm-debug.log*
+*.swp
+*.swo
+
+# Sistema operacional e IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+

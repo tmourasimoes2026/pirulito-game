@@ -1,0 +1,12 @@
+{
+  "appId": "br.com.carpediem.pirulito",
+  "appName": "Pirulito",
+  "webDir": "dist",
+  "android": {
+    "path": "plataformas/android",
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "http"
+  }
+}

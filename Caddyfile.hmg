@@ -1,0 +1,7 @@
+pirulito-hmg.duckdns.org {
+    reverse_proxy game-carpe-hmg:8080
+}
+
+hmg.169-58-178-228.sslip.io {
+    reverse_proxy game-carpe-hmg:8080
+}

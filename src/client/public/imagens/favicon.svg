@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Fundo redondo azul vibrante -->
+  <circle cx="32" cy="32" r="30" fill="#2563eb" stroke="#1e1b24" stroke-width="3.5" />
+  <!-- Camiseta azul-marinho -->
+  <path d="M14 54 C16 44 22 41 32 41 C42 41 48 44 50 54 Z" fill="#1e355e" stroke="#1e1b24" stroke-width="2.5" />
+  <!-- Cordão preto + crachá -->
+  <path d="M27 42 L32 51 L37 42" fill="none" stroke="#14161a" stroke-width="2.2" />
+  <rect x="29" y="50" width="6" height="7" rx="1" fill="#e2e8f0" stroke="#1e1b24" stroke-width="1.5" />
+  <!-- Cabeça do Pirulito -->
+  <circle cx="32" cy="27" r="15" fill="#f2c1a2" stroke="#1e1b24" stroke-width="2.8" />
+  <!-- Cabelo curto castanho/grisalho -->
+  <path d="M17 24 A15 14 0 0 1 47 24 Z" fill="#6f6b69" stroke="#1e1b24" stroke-width="2.4" />
+  <!-- Óculos retangulares escuros -->
+  <rect x="20" y="23" width="10" height="7" rx="1.5" fill="rgba(255,255,255,0.55)" stroke="#1c1e24" stroke-width="2.4" />
+  <rect x="34" y="23" width="10" height="7" rx="1.5" fill="rgba(255,255,255,0.55)" stroke="#1c1e24" stroke-width="2.4" />
+  <line x1="30" y1="26.5" x2="34" y2="26.5" stroke="#1c1e24" stroke-width="2.2" />
+  <!-- Olhos -->
+  <circle cx="25" cy="26.5" r="1.8" fill="#1c1e24" />
+  <circle cx="39" cy="26.5" r="1.8" fill="#1c1e24" />
+  <!-- Sorriso simpático -->
+  <path d="M26 34 Q32 39 38 34" fill="none" stroke="#1e1b24" stroke-width="2.4" stroke-linecap="round" />
+</svg>

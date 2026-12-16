@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pirulito — Condomínio Carpe Diem Village</title>
+  <link rel="icon" type="image/svg+xml" href="./imagens/favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+  <div id="app">
+    <div class="game-stage">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- TV de LED pendurada no Bar do Mazola (YouTube) -->
+      <div id="barMazolaTvWrap" class="bar-tv-wrap hidden" aria-hidden="true">
+        <iframe
+          id="barMazolaTvFrame"
+          class="bar-tv-frame"
+          title="TV do Bar do Mazola"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          referrerpolicy="strict-origin-when-cross-origin"
+          frameborder="0"
+        ></iframe>
+      </div>
+
+      <!-- Áudio YouTube da Jukebox do Bar do Mazola -->
+      <iframe
+        id="barMazolaJukeboxFrame"
+        class="bar-jukebox-frame"
+        title="Jukebox do Bar do Mazola"
+        allow="autoplay; encrypted-media"
+        referrerpolicy="strict-origin-when-cross-origin"
+        frameborder="0"
+        aria-hidden="true"
+      ></iframe>
+
+      <!-- HUD em jogo -->
+      <header id="hud" class="hud hidden">
+        <div class="hud-left">
+          <div class="hud-row">
+            <div id="hudLives" class="lives" aria-label="Vidas"></div>
+            <div id="hudFarts" class="farts" aria-label="Puns restantes" title="Puns restantes na fase"></div>
+            <div id="hudCampaignProgress" class="campaign-progress" title="Progresso total da campanha">
+              <div class="campaign-progress-track">
+                <div id="hudProgressBarFill" class="campaign-progress-fill" style="width: 0%"></div>
+              </div>
+              <strong id="hudProgressText" class="campaign-progress-text">0%</strong>
+            </div>
+            <span id="hudSlot1Pill" class="badge slot-weapon-badge" title="Botão Livre 1 (Tecla R / Controle L1)">
+              <span id="hudSlot1Icon">▫️</span> <strong id="hudSlot1Label">R/L1</strong>
+            </span>
+            <span id="hudSlot2Pill" class="badge slot-weapon-badge" title="Botão Livre 2 (Tecla T / Controle R1)">
+              <span id="hudSlot2Icon">▫️</span> <strong id="hudSlot2Label">T/R1</strong>
+            </span>
+            <span id="hudAk47Pill" class="badge ak47-badge hidden">
+              🔫 <strong id="hudAk47">X 0</strong>
+            </span>
+            <span id="hudGrenadePill" class="badge grenade-badge hidden">
+              💣 <strong id="hudGrenades">X 0</strong>
+            </span>
+            <span id="hudPlayerName" class="badge player-badge"></span>
+          </div>
+          <div class="hud-row">
+            <span id="hudStageTitle" class="stage-title">Fase 1: Jardim Europa</span>
+            <span id="hudClimate" class="badge climate-badge">Dia</span>
+            <span id="hudObjectivePill" class="badge objective-badge hidden">🗑️ X 15</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="stat-pill" title="Pontuação">
+            <span class="stat-icon">⭐</span>
+            <strong id="hudScore">0</strong>
+          </div>
+          <div class="stat-pill" title="Lixeiras recolhidas">
+            <span class="stat-icon">🗑️</span>
+            <strong id="hudTrash">0/15</strong>
+          </div>
+          <div class="stat-pill coin-cap" title="Moedas da Capivara">
+            <span class="stat-icon">🪙</span>
+            <strong id="hudCapCoins">0</strong>
+          </div>
+          <div class="stat-pill coin-thief" title="Moedas do Ladrão Preso">
+            <span class="stat-icon">⛓️</span>
+            <strong id="hudThiefCoins">0</strong>
+          </div>
+          <button id="btnHudVoiceToggle" class="icon-btn mp-voice-btn muted hidden" type="button" title="Microfone desativado (no mute) — clique ou aperte M / R2 para ativar">🔇</button>
+          <button id="btnHudChatNotify" class="icon-btn mp-chat-notify-btn" type="button" title="Chat &amp; Jogadores Online">
+            💬<span id="hudUnreadBadge" class="mp-unread-badge hidden">0</span>
+          </button>
+          <button id="btnFullscreen" class="icon-btn" type="button" title="Tela Cheia">⛶</button>
+          <button id="btnMute" class="icon-btn" type="button" title="Ativar/Desativar Som">🔊</button>
+          <button id="btnPause" class="icon-btn" type="button" title="Pausar (Tecla A / ESC)">⏸️</button>
+          <button id="btnBackpack" class="icon-btn backpack-btn" type="button" title="Mochila (Tecla S / M)">🎒</button>
+          <span id="hudVersion" class="version-pill hidden" title="Versão do Jogo">V.1.10000</span>
+        </div>
+        <!-- Barra dedicada de até 4 jogadores no Multiplayer (sem sobrepor o cenário) -->
+        <div id="mpHudStrip" class="mp-hud-strip hidden" aria-label="Equipe Multiplayer"></div>
+      </header>
+
+      <!-- Tela Inicial (Nome do Jogador + Jogar + Ranking) -->
+      <section id="menuOverlay" class="overlay">
+        <div class="card">
+          <div class="title-tag">Condomínio Carpe Diem Village <span id="menuVersion"
+              class="menu-version-tag">V.1.10000</span></div>
+          <div class="title-row">
+            <h1 class="game-title">PIRULITO</h1>
+            <button id="btnOpenGuide" type="button" class="title-guide-btn" title="Guia de Fases e Macetes"
+              aria-label="Abrir Guia de Fases e Macetes">
+              📖
+            </button>
+          </div>
+          <p class="subtitle">
+            Recolha o lixo das 30 casas, ouça a risada dos vizinhos e dê
+            <strong>2 cliques</strong> nas Capivaras (Anjo 😇) e Ladrões (Diabinho 😈)!
+          </p>
+
+          <div id="monthRolloverBanner" class="month-rollover-banner hidden">
+            <span id="monthRolloverText"></span>
+            <button id="btnDismissRollover" type="button" class="btn-mini-close" title="Entendi">✕</button>
+          </div>
+
+          <form id="startForm" class="start-form">
+            <label for="playerNameInput">Nome do Jogador</label>
+            <input id="playerNameInput" type="text" maxlength="40" placeholder="Digite seu nome para jogar..."
+              autocomplete="nickname" required />
+            <label for="playerBirthDay">🎂 Data de Aniversário (Dia / Mês / Ano)</label>
+            <div class="birthday-row">
+              <select id="playerBirthDay" aria-label="Dia de aniversário">
+                <option value="">Dia</option>
+              </select>
+              <select id="playerBirthMonth" aria-label="Mês de aniversário">
+                <option value="">Mês</option>
+                <option value="1">Janeiro</option>
+                <option value="2">Fevereiro</option>
+                <option value="3">Março</option>
+                <option value="4">Abril</option>
+                <option value="5">Maio</option>
+                <option value="6">Junho</option>
+                <option value="7">Julho</option>
+                <option value="8">Agosto</option>
+                <option value="9">Setembro</option>
+                <option value="10">Outubro</option>
+                <option value="11">Novembro</option>
+                <option value="12">Dezembro</option>
+              </select>
+              <input id="playerBirthYear" type="number" min="1920" max="2026" placeholder="Ano" aria-label="Ano de aniversário" />
+            </div>
+            <div class="difficulty-box">
+              <label class="difficulty-label">Nível de Dificuldade</label>
+              <div class="difficulty-bar" data-diff-group="menu" role="radiogroup" aria-label="Nível de Dificuldade">
+                <button type="button" class="diff-btn diff-story" data-diff="story">📖 História</button>
+                <button type="button" class="diff-btn diff-easy" data-diff="easy">😊 Fácil</button>
+                <button type="button" class="diff-btn diff-medium active" data-diff="medium">⚖️ Médio</button>
+                <button type="button" class="diff-btn diff-hard" data-diff="hard">🔥 Difícil</button>
+                <button type="button" class="diff-btn diff-super" data-diff="superMassa">💀 Super Massa</button>
+              </div>
+              <div id="menuDifficultyDesc" class="difficulty-desc"></div>
+            </div>
+            <div id="savedGameBox" class="saved-game-box hidden">
+              <span id="savedGameInfo"></span>
+              <button id="btnContinueSave" type="button" class="btn btn-continue">
+                💾 Continuar de onde parou
+              </button>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">▶ Novo Jogo</button>
+              <button id="btnOpenMultiplayerMenu" type="button" class="btn btn-multiplayer">👥 Online (<span id="menuOnlineCount">0</span>)<span id="menuUnreadBadge" class="mp-unread-badge hidden">0</span></button>
+              <button id="btnOpenRanking" type="button" class="btn btn-secondary">🏆 Ranking</button>
+              <button id="btnOpenTutorial" type="button" class="btn btn-continue">❓ Como Jogar</button>
+            </div>
+          </form>
+
+          <div class="controls-hint">
+            <span>◀ ▶ Andar • ⬆ Mirar Céu</span>
+            <span>Espaço: Pular</span>
+            <span>Z: 💨 Pum</span>
+            <span>Q: ✋ Mão</span>
+            <span>W: 🦶 Pé</span>
+            <span>E: 🏏 Porrete</span>
+            <span>R / T: 🔫💣 Slots 1 e 2</span>
+            <span>S / M: 🎒 Mochila</span>
+            <span>A / ESC: ⏸ Pausar</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause -->
+      <section id="pauseOverlay" class="overlay hidden">
+        <div class="card card-sm">
+          <div id="pauseTitleTag" class="title-tag"
+            style="cursor: pointer; user-select: none; -webkit-user-select: none;">ESC / PAUSA</div>
+          <h2>Jogo Pausado</h2>
+          <div class="difficulty-box difficulty-box-compact">
+            <label class="difficulty-label">Nível de Dificuldade</label>
+            <div class="difficulty-bar" data-diff-group="pause" role="radiogroup"
+              aria-label="Nível de Dificuldade na Pausa">
+              <button type="button" class="diff-btn diff-story" data-diff="story">📖 História</button>
+              <button type="button" class="diff-btn diff-easy" data-diff="easy">😊 Fácil</button>
+              <button type="button" class="diff-btn diff-medium active" data-diff="medium">⚖️ Médio</button>
+              <button type="button" class="diff-btn diff-hard" data-diff="hard">🔥 Difícil</button>
+              <button type="button" class="diff-btn diff-super" data-diff="superMassa">💀 Super Massa</button>
+            </div>
+            <div id="pauseDifficultyDesc" class="difficulty-desc"></div>
+          </div>
+          <div id="pauseSaveStatus" class="ranking-status"></div>
+          <div class="btn-group">
+            <button id="btnResume" type="button" class="btn btn-primary">▶ Voltar ao Jogo</button>
+            <button id="btnOpenMultiplayerPause" type="button" class="btn btn-multiplayer">👥 Online / Chat (<span id="pauseOnlineCount">0</span>)<span id="pauseUnreadBadge" class="mp-unread-badge hidden">0</span></button>
+            <button id="btnSaveGame" type="button" class="btn btn-continue">💾 Salvar Jogo</button>
+            <button id="btnOpenSuggestion" type="button" class="btn btn-suggestion">💡 Sugestões para o Jogo</button>
+            <button id="btnPauseNewGame" type="button" class="btn btn-secondary">🔄 Novo Jogo</button>
+            <button id="btnPauseFullscreen" type="button" class="btn btn-secondary">⛶ Tela Cheia</button>
+            <button id="btnBackMenu" type="button" class="btn btn-secondary">🏠 Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modal Centralizado de Convite Multiplayer (pausa o jogo atrás) + Contagem Regressiva -->
+      <div id="mpInviteToast" class="mp-invite-toast hidden">
+        <div class="mp-invite-card">
+          <div class="title-tag" style="background:#facc15;color:#451a03;margin:0 auto 10px;">📨 CONVITE DE SALA MULTIPLAYER</div>
+          <div id="mpInviteToastText" class="mp-invite-text">🎮 Convite para jogar junto!</div>
+          <div class="mp-voice-promo-card mp-voice-promo-dark">
+            <div class="mp-voice-promo-illus" aria-hidden="true">
+              <svg viewBox="0 0 88 64" width="76" height="56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="6" y="8" width="52" height="36" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+                <rect x="11" y="13" width="42" height="26" rx="3" fill="#0f172a"/>
+                <path d="M25 44 L39 44 L42 52 L22 52 Z" fill="#64748b"/>
+                <rect x="18" y="52" width="28" height="4" rx="2" fill="#94a3b8"/>
+                <circle cx="25" cy="26" r="5" fill="#38bdf8"/>
+                <circle cx="39" cy="26" r="5" fill="#f59e0b"/>
+                <path d="M29 26 Q32 21 35 26" stroke="#22c55e" stroke-width="2" stroke-linecap="round"/>
+                <rect x="64" y="16" width="12" height="20" rx="6" fill="#22c55e" stroke="#f8fafc" stroke-width="2"/>
+                <path d="M60 28 C60 36 80 36 80 28" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="70" y1="36" x2="70" y2="44" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="64" y1="44" x2="76" y2="44" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M81 18 Q85 26 81 34" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
+                <path d="M58 20 Q55 26 58 32" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="mp-voice-promo-body">
+              <div class="mp-voice-promo-title">🎙️ Converse por Voz pelo Computador!</div>
+              <div class="mp-voice-promo-desc">O microfone começa <strong>desligado</strong>. Na fase, clique em <strong>🎙️</strong> ou aperte <span class="mp-voice-kbd">M</span> / <span class="mp-voice-kbd">R2</span> para falar com os amigos.</div>
+            </div>
+          </div>
+          <div class="btn-group" style="margin:12px 0 0;justify-content:center;">
+            <button id="btnAcceptMpInvite" type="button" class="btn btn-primary" style="padding:10px 18px;font-size:14.5px;">✅ Sim, Entrar!</button>
+            <button id="btnDeclineMpInvite" type="button" class="btn btn-secondary" style="padding:10px 18px;font-size:14.5px;">❌ Não</button>
+          </div>
+        </div>
+      </div>
+      <div id="mpCountdownBanner" class="mp-countdown-banner hidden"></div>
+
+      <!-- Modal Multiplayer: Usuários Online, Chat e Sala Co-op (até 4 jogadores) -->
+      <section id="multiplayerModal" class="overlay tutorial-overlay hidden">
+        <div class="card card-wide mp-modal-card">
+          <div class="title-tag">👥 MULTIPLAYER COOPERATIVO • ATÉ 4 POR SALA</div>
+          <h2>🎮 Jogadores Online &amp; Chat</h2>
+          <div id="mpStatusBar" class="ranking-status">Conectando ao servidor multiplayer...</div>
+
+          <div class="mp-layout">
+            <div class="mp-panel">
+              <h3>🟢 Usuários Online (<span id="mpOnlineModalCount">0</span>)</h3>
+              <div id="mpOnlineList" class="mp-online-list"></div>
+
+              <h3>🏠 Sala Cooperativa (Máx. 4)</h3>
+              <div id="mpNoRoomBox">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px;font-size:12.5px;font-weight:800;">
+                  <label for="mpCreateDifficultySelect">Dificuldade:</label>
+                  <select id="mpCreateDifficultySelect" style="padding:4px 8px;border-radius:8px;border:1.5px solid #1e1b24;">
+                    <option value="story">📖 História</option>
+                    <option value="easy">😊 Fácil</option>
+                    <option value="medium" selected>⚖️ Médio</option>
+                    <option value="hard">🔥 Difícil</option>
+                    <option value="superMassa">💀 Super Massa</option>
+                  </select>
+                  <button id="btnMpCreateRoom" type="button" class="btn btn-primary" style="padding:7px 12px;font-size:13px;">➕ Criar Sala</button>
+                </div>
+                <div style="font-size:12px;color:#475569;">
+                  Crie a sala e clique em <strong>🎮 Convidar</strong> nos jogadores online acima!
+                </div>
+              </div>
+
+              <div id="mpRoomBox" class="mp-room-box hidden">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <strong>🏠 Sala de <span id="mpRoomHostLabel">...</span></strong>
+                  <span id="mpRoomCountLabel" style="font-size:12px;font-weight:800;">1/4</span>
+                </div>
+                <div id="mpRoomMembers" class="mp-room-members"></div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;font-weight:800;">
+                  <label for="mpStageSelect">Fase:</label>
+                  <select id="mpStageSelect" style="padding:4px 8px;border-radius:8px;border:1.5px solid #1e1b24;">
+                    <option value="1">Fase 1: Jardim Europa</option>
+                    <option value="2">Fase 2: Jardim Juçara II</option>
+                    <option value="3">Fase 3: Inverno</option>
+                    <option value="4">Fase 4: Halloween</option>
+                    <option value="5">Fase 5: Entrega Natal</option>
+                    <option value="7">Fase 7: Rio</option>
+                    <option value="8">Fase 8: Lareira</option>
+                    <option value="9">Fase 9: Skincare (Rato-Aranha)</option>
+                    <option value="10">Fase 10: A Procura da Lua!</option>
+                    <option value="11">Fase 11: Gata da Manu</option>
+                    <option value="12">Fase 12: Casa de Máquinas</option>
+                    <option value="13">Fase 13: Bike</option>
+                  </select>
+                  <label for="mpDifficultySelect">Dificuldade:</label>
+                  <select id="mpDifficultySelect" style="padding:4px 8px;border-radius:8px;border:1.5px solid #1e1b24;">
+                    <option value="story">📖 História</option>
+                    <option value="easy">😊 Fácil</option>
+                    <option value="medium" selected>⚖️ Médio</option>
+                    <option value="hard">🔥 Difícil</option>
+                    <option value="superMassa">💀 Super Massa</option>
+                  </select>
+                </div>
+                <div class="btn-group" style="justify-content:flex-start;margin:4px 0 0;">
+                  <button id="btnMpReady" type="button" class="btn btn-continue" style="padding:7px 12px;font-size:12.5px;">✅ Pronto</button>
+                  <button id="btnMpStartMatch" type="button" class="btn btn-primary" style="padding:7px 12px;font-size:12.5px;">▶ Iniciar para Todos</button>
+                  <button id="btnMpLeaveRoom" type="button" class="btn btn-secondary" style="padding:7px 12px;font-size:12.5px;">Sair</button>
+                </div>
+                <div class="mp-voice-promo-card mp-voice-promo-light">
+                  <div class="mp-voice-promo-illus" aria-hidden="true">
+                    <svg viewBox="0 0 88 64" width="66" height="48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect x="6" y="8" width="52" height="36" rx="6" fill="#0f172a" stroke="#0284c7" stroke-width="2.5"/>
+                      <rect x="11" y="13" width="42" height="26" rx="3" fill="#1e293b"/>
+                      <path d="M25 44 L39 44 L42 52 L22 52 Z" fill="#475569"/>
+                      <rect x="18" y="52" width="28" height="4" rx="2" fill="#64748b"/>
+                      <circle cx="25" cy="26" r="5" fill="#38bdf8"/>
+                      <circle cx="39" cy="26" r="5" fill="#f59e0b"/>
+                      <path d="M29 26 Q32 21 35 26" stroke="#22c55e" stroke-width="2" stroke-linecap="round"/>
+                      <rect x="64" y="16" width="12" height="20" rx="6" fill="#16a34a" stroke="#0f172a" stroke-width="2"/>
+                      <path d="M60 28 C60 36 80 36 80 28" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+                      <line x1="70" y1="36" x2="70" y2="44" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+                      <line x1="64" y1="44" x2="76" y2="44" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+                      <path d="M81 18 Q85 26 81 34" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/>
+                      <path d="M58 20 Q55 26 58 32" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                  <div class="mp-voice-promo-body">
+                    <div class="mp-voice-promo-title">🎙️ Conversar pelo Computador</div>
+                    <div class="mp-voice-promo-desc">Entra com o mic <strong>desligado</strong>. Ative na fase no botão <strong>🎙️</strong> ou <span class="mp-voice-kbd">M</span> / <span class="mp-voice-kbd">R2</span>!</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mp-panel">
+              <div class="ranking-mode-tabs">
+                <button id="btnMpChatGlobal" type="button" class="ranking-tab-btn active">🌐 Chat Geral</button>
+                <button id="btnMpChatRoom" type="button" class="ranking-tab-btn">🏠 Chat da Sala</button>
+              </div>
+              <div id="mpChatMessages" class="mp-chat-messages"></div>
+              <form id="mpChatForm" class="mp-chat-form">
+                <input id="mpChatInput" type="text" maxlength="300" placeholder="Digite sua mensagem..." autocomplete="off" />
+                <button type="submit" class="btn btn-primary" style="padding:8px 14px;font-size:13px;">Enviar</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button id="btnCloseMultiplayer" type="button" class="btn btn-secondary">Fechar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modal Mesa de Truco Paulista 2x2 (Bar do Mazola • 4 Jogadores) -->
+      <section id="trucoModal" class="overlay tutorial-overlay hidden">
+        <div class="card card-wide truco-modal-card">
+          <div class="truco-modal-header">
+            <div class="title-tag" style="background:#facc15;color:#451a03;margin:0;">🃏 BAR DO MAZOLA • TRUCO PAULISTA 2x2</div>
+            <button id="btnTrucoCloseTop" type="button" class="btn btn-secondary truco-close-top-btn">✕ Sair (S)</button>
+          </div>
+          <div id="trucoScoreboard" class="truco-scoreboard">
+            <span>Dupla A: <strong id="trucoScoreA">0</strong></span>
+            <span>Vira: <strong id="trucoViraLabel">-</strong> (Manilha: <strong id="trucoManilhaLabel">-</strong>)</span>
+            <span>Valendo: <strong id="trucoBetLabel">1</strong></span>
+            <span>Dupla B: <strong id="trucoScoreB">0</strong></span>
+          </div>
+          <div id="trucoStatusText" style="font-size:13.5px;font-weight:800;color:#fef08a;margin-bottom:8px;">
+            Aguardando os 4 jogadores clicarem na Mesa de Truco...
+          </div>
+          <div id="trucoWaitingBox" style="padding:12px;background:rgba(15,23,42,0.7);border-radius:12px;margin-bottom:10px;"></div>
+          <div id="trucoTableGrid" class="truco-table-grid hidden">
+            <div></div>
+            <div id="trucoSeatTop" class="truco-seat-box">Parceiro</div>
+            <div></div>
+            <div id="trucoSeatLeft" class="truco-seat-box">Adversário 1</div>
+            <div id="trucoCenterFelt" class="truco-center-felt"></div>
+            <div id="trucoSeatRight" class="truco-seat-box">Adversário 2</div>
+            <div></div>
+            <div id="trucoSeatBottom" class="truco-seat-box">Você</div>
+            <div></div>
+          </div>
+          <div id="trucoMyHand" class="truco-hand"></div>
+          <div id="trucoActionsBar" class="btn-group">
+            <button id="btnTrucoStartBots" type="button" class="btn btn-primary hidden">🤖 Jogar com Bots (Q / Espaço)</button>
+            <button id="btnTrucoCall" type="button" class="btn btn-primary hidden">🔥 TRUCO! [Espaço ▲]</button>
+            <button id="btnTrucoAccept" type="button" class="btn btn-continue hidden">✅ Aceitar (Q)</button>
+            <button id="btnTrucoRaise" type="button" class="btn btn-suggestion hidden">🔥 Aumentar! [Espaço ▲]</button>
+            <button id="btnTrucoFold" type="button" class="btn btn-secondary hidden">🏃 Correr (E)</button>
+            <button id="btnTrucoNewMatch" type="button" class="btn btn-primary hidden">🔄 Nova Partida (Q / Espaço)</button>
+            <button id="btnTrucoLeave" type="button" class="btn btn-secondary">🚪 Levantar da Mesa (S)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modal de Sugestões para o Jogo (salva em external/pirulito/sugestoes.json + PostgreSQL) -->
+      <section id="suggestionModal" class="overlay tutorial-overlay hidden">
+        <div class="card card-sm">
+          <div class="title-tag">💡 SUGESTÕES PARA O JOGO</div>
+          <h2>Envie sua Ideia!</h2>
+          <p class="subtitle">Sua sugestão fica salva com seu nome (<strong id="suggestionUserName">Jogador</strong>) e data/hora.</p>
+          <form id="suggestionForm" class="dev-task-form">
+            <label for="suggestionSubject">Assunto</label>
+            <input id="suggestionSubject" type="text" maxlength="160" placeholder="Ex.: Nova fase, novo item, melhoria..." required />
+            <label for="suggestionDescription">Descrição</label>
+            <textarea id="suggestionDescription" rows="4" maxlength="4000" placeholder="Descreva sua sugestão para o Pirulito Game..." required></textarea>
+            <div id="suggestionStatus" class="ranking-status"></div>
+            <div class="btn-group">
+              <button id="btnSubmitSuggestion" type="submit" class="btn btn-primary">📨 Enviar Sugestão</button>
+              <button id="btnCloseSuggestion" type="button" class="btn btn-secondary">Fechar</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Modal Guia de Todas as Fases e Macetes -->
+      <section id="guideModal" class="overlay tutorial-overlay hidden">
+        <div class="card card-wide guide-card">
+          <div class="title-tag">GUIA OFICIAL • CARPE DIEM VILLAGE</div>
+          <h2>📖 Fases, Chefões &amp; Macetes</h2>
+          <div id="guideBody" class="guide-body"></div>
+          <div class="btn-group">
+            <button id="btnCloseGuide" type="button" class="btn btn-primary">Fechar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modal Dev: Seletor Rápido de Fases (Ctrl + Shift + 5) -->
+      <section id="devStageModal" class="overlay tutorial-overlay hidden">
+        <div class="card card-wide dev-stage-card">
+          <div class="title-tag danger">MODO DEV • CTRL + SHIFT + 5</div>
+          <h2>🚀 Ir Direto para uma Fase</h2>
+          <div class="dev-top-actions">
+            <label class="dev-birthday-toggle">
+              <input id="devForceBirthdaysToggle" type="checkbox" style="width:18px;height:18px;cursor:pointer;" />
+              <span>🎂 Ativar Dia dos Aniversariantes (testar todos os NPCs)</span>
+            </label>
+            <button id="btnToggleDevTaskForm" type="button" class="btn btn-primary dev-open-task-btn">
+              ➕ Cadastrar Tarefa / Demanda
+            </button>
+          </div>
+
+          <div id="devTaskFormWrap" class="dev-task-form-wrap hidden">
+            <h3 id="devTaskFormTitle">📝 Nova Tarefa / Demanda</h3>
+            <form id="devTaskForm" class="dev-task-form">
+              <input id="devTaskEditId" type="hidden" value="" />
+              <div class="dev-task-row-2">
+                <div>
+                  <label for="devTaskSubject">Assunto</label>
+                  <input id="devTaskSubject" type="text" maxlength="160" placeholder="Digite o assunto..." required />
+                </div>
+                <div>
+                  <label for="devTaskCategory">Tipo</label>
+                  <select id="devTaskCategory" required>
+                    <option value="Nova">Nova</option>
+                    <option value="Inovação">Inovação</option>
+                    <option value="Bug">Bug</option>
+                  </select>
+                </div>
+              </div>
+              <label for="devTaskDescription">Descrição</label>
+              <textarea id="devTaskDescription" rows="3" maxlength="4000" placeholder="Descreva os detalhes da tarefa..." required></textarea>
+              <div id="devTaskFormStatus" class="ranking-status"></div>
+              <div class="btn-group">
+                <button id="btnDevTaskSubmit" type="submit" class="btn btn-primary">📨 Enviar</button>
+                <button id="btnDevTaskCancel" type="button" class="btn btn-secondary">Cancelar</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="dev-tasks-section">
+            <div class="dev-tasks-header">
+              <h3>📋 Tarefas Cadastradas</h3>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <span id="devTasksSyncInfo" class="dev-tasks-sync-info">0 selecionada(s) em external\pirulito\tarefas.json</span>
+                <button id="btnExportDevTasks" type="button" class="btn btn-continue" style="padding:6px 12px;font-size:12.5px;">
+                  📤 Exportar Tarefas
+                </button>
+              </div>
+            </div>
+            <div class="dev-tasks-table-wrap">
+              <table class="ranking-table dev-tasks-table">
+                <thead>
+                  <tr>
+                    <th class="col-check" title="Marcar / Desmarcar todos">
+                      <input id="devTasksSelectAll" type="checkbox" aria-label="Marcar ou desmarcar todos" />
+                    </th>
+                    <th class="col-actions">Ações</th>
+                    <th class="col-date">Data/Hora</th>
+                    <th>Assunto</th>
+                    <th class="col-cat">Tipo</th>
+                    <th>Descrição</th>
+                    <th>IP</th>
+                  </tr>
+                </thead>
+                <tbody id="devTasksTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="devStageGrid" class="dev-stage-grid"></div>
+          <div class="btn-group">
+            <button id="btnCloseDevModal" type="button" class="btn btn-secondary">Fechar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Storyboard ilustrado de abertura (Fase do Rio / Trilha de Bike) -->
+      <section id="riverStoryOverlay" class="overlay tutorial-overlay hidden">
+        <div class="card card-wide river-story-card">
+          <div class="title-tag"><span id="riverStoryTitle">HISTÓRIA • FASE DO RIO</span> (<span
+              id="riverStoryNum">1</span>/3)</div>
+          <img id="riverStoryImg" class="river-story-img" src="./imagens/river-story-1.jpg" alt="História da Fase" />
+          <p id="riverStoryCaption" class="river-story-caption"></p>
+          <div class="btn-group">
+            <button id="btnRiverStorySkip" type="button" class="btn btn-secondary">⏭ Pular</button>
+            <button id="btnRiverStoryNext" type="button" class="btn btn-continue">Próximo ▶</button>
+            <button id="btnRiverStoryStart" type="button" class="btn btn-primary hidden">▶ Começar Fase!</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tutorial (abre automaticamente na primeira vez) -->
+      <section id="tutorialOverlay" class="overlay tutorial-overlay hidden">
+        <div class="card card-wide tutorial-card">
+          <div class="title-tag">COMO JOGAR • PASSO <span id="tutorialStepNum">1</span>/7</div>
+          <h2 id="tutorialTitle">Movimentação &amp; Controles</h2>
+          <div id="tutorialBody" class="tutorial-body"></div>
+          <div class="tutorial-dots" id="tutorialDots">
+            <span class="dot active"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+          <div class="btn-group">
+            <button id="btnTutorialPrev" type="button" class="btn btn-secondary hidden">◀ Anterior</button>
+            <button id="btnTutorialNext" type="button" class="btn btn-continue">Próximo ▶</button>
+            <button id="btnTutorialDone" type="button" class="btn btn-primary hidden">🎮 Entendi, Vamos Jogar!</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quiz Secreto do NPC Hiago (5 cliques -> Tanque de Guerra!) -->
+      <section id="hiagoQuizOverlay" class="overlay hiago-quiz-overlay hidden">
+        <div class="card card-wide hiago-quiz-card">
+          <div class="hiago-quiz-header">
+            <div class="hiago-avatar-badge">🎓</div>
+            <div class="hiago-quiz-meta">
+              <div class="title-tag hiago-quiz-tag">SHOW DO HIAGO • PERGUNTA <span id="hiagoQuizStep">1</span>/3</div>
+              <h2 id="hiagoQuizQuestion">Quem descobriu o Brasil?</h2>
+            </div>
+          </div>
+          <div id="hiagoQuizBubble" class="hiago-quiz-bubble">
+            Responda as 3 perguntas certas e ganhe um prêmio PESADO!! 🪖
+          </div>
+          <div id="hiagoQuizOptions" class="hiago-quiz-options"></div>
+          <div class="btn-group hiago-quiz-actions">
+            <button id="btnHiagoQuizClose" type="button" class="btn btn-secondary">▲ Pular (Espaço) • Sair do
+              Quiz</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alerta para girar o celular na horizontal -->
+      <section id="rotateOverlay" class="overlay rotate-overlay hidden">
+        <div class="card card-sm">
+          <div class="rotate-icon">📱</div>
+          <div class="title-tag">MELHOR EXPERIÊNCIA</div>
+          <h2>Jogue com o celular na horizontal!</h2>
+          <p class="subtitle">
+            Vire o aparelho deitado (modo paisagem) para visualizar melhor o condomínio e usar o joystick com conforto.
+          </p>
+          <div class="btn-group">
+            <button id="btnRotateFullscreen" type="button" class="btn btn-primary">⛶ Abrir em Tela Cheia</button>
+            <button id="btnDismissRotate" type="button" class="btn btn-secondary">Continuar assim</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Faixa discreta de Transição de Fase (Zelador Pedro andando na tela) -->
+      <section id="stageClearOverlay" class="stage-banner hidden">
+        <div class="stage-banner-card">
+          <div class="stage-banner-info">
+            <strong id="stageClearTitle">Fase 1: Jardim Europa Concluída!</strong>
+            <span id="stageClearBonus" class="bonus-inline">+300 pts • ❤️ +1 Vida extra!</span>
+            <span id="stageClearNext" class="next-inline">Próxima: Fase 2: Jardim Juçara II</span>
+          </div>
+          <button id="btnNextStage" type="button" class="btn btn-primary">▶ Próxima Fase</button>
+        </div>
+      </section>
+
+      <!-- Tela dramática estilo GTA ao morrer -->
+      <section id="wastedOverlay" class="wasted-overlay hidden">
+        <div class="wasted-bar">
+          <span class="wasted-text">SE FUDEU</span>
+        </div>
+      </section>
+
+      <!-- Vídeo de Encerramento da Campanha -->
+      <section id="finalVideoOverlay" class="overlay tutorial-overlay hidden">
+        <div class="card card-wide final-video-card">
+          <div class="title-tag">🎬 FINAL OFICIAL • PIRULITO</div>
+          <h2>🏆 Parabéns! Aventura Concluída!</h2>
+          <video id="finalVideoPlayer" class="final-video-player" src="./videos/final-pirulito.mp4" controls
+            playsinline></video>
+          <div class="btn-group">
+            <button id="btnFinishFinalVideo" type="button" class="btn btn-primary">🏆 Ver Placar &amp; Ranking</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over / Vitória + Ranking -->
+      <section id="gameOverOverlay" class="overlay overlay-gta-red hidden">
+        <div class="card card-wide">
+          <div id="gameOverTag" class="title-tag danger">FIM DE JOGO</div>
+          <h2 id="gameOverTitle">Placar Final</h2>
+          <div id="finalSummary" class="final-summary"></div>
+          <div id="rankingStatus" class="ranking-status"></div>
+
+          <div class="ranking-box">
+            <h3>🏆 Ranking dos Jogadores</h3>
+            <div class="ranking-table-wrap">
+              <table class="ranking-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Jogador</th>
+                    <th>Pontos</th>
+                    <th>🪙 Cap.</th>
+                    <th>⛓️ Lad.</th>
+                    <th>Fase</th>
+                    <th>Acumulado</th>
+                  </tr>
+                </thead>
+                <tbody id="gameOverRankingBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button id="btnPlayAgain" type="button" class="btn btn-primary">🔄 Jogar Novamente</button>
+            <button id="btnChangePlayer" type="button" class="btn btn-secondary">👤 Trocar Jogador</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modal Ranking pelo Menu -->
+      <section id="rankingModal" class="overlay hidden">
+        <div class="card card-wide ranking-modal-card">
+          <h2>🏆 Ranking dos Jogadores</h2>
+          <div id="rankingRolloverNotice" class="month-rollover-banner hidden"></div>
+          <div class="ranking-filter-bar">
+            <div class="ranking-mode-tabs">
+              <button id="btnRankingModeMonth" type="button" class="ranking-tab-btn active">📅 Por Mês</button>
+              <button id="btnRankingModeAccumulated" type="button" class="ranking-tab-btn">🏆 Acumulado</button>
+            </div>
+            <label id="rankingMonthSelectWrap" class="ranking-month-select-wrap">
+              <span>Mês:</span>
+              <select id="rankingMonthSelect"></select>
+            </label>
+          </div>
+          <div class="ranking-table-wrap">
+            <table class="ranking-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Jogador</th>
+                  <th id="rankingScoreColHeader">Pontos (Mês)</th>
+                  <th>🪙 Cap.</th>
+                  <th>⛓️ Lad.</th>
+                  <th>Fase</th>
+                  <th>Acumulado</th>
+                </tr>
+              </thead>
+              <tbody id="menuRankingBody"></tbody>
+            </table>
+          </div>
+          <div id="rankingChartBox" class="ranking-chart-box hidden">
+            <div class="ranking-chart-header">
+              <strong id="rankingChartTitle">📊 Evolução Mensal</strong>
+              <span id="rankingChartSubtitle" class="ranking-chart-subtitle">Clique em um jogador na lista para ver os meses</span>
+            </div>
+            <div id="rankingChartBars" class="ranking-chart-bars"></div>
+          </div>
+          <div class="btn-group">
+            <button id="btnCloseRanking" type="button" class="btn btn-primary">Fechar</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+
+</html>

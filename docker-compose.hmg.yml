@@ -1,0 +1,38 @@
+name: pirulito-game-hmg
+
+services:
+  postgres-hmg:
+    image: postgres:16-alpine
+    container_name: pirulito-postgres-hmg
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT_HMG:-5900}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB_HMG:-pirulito_game_hmg}
+      POSTGRES_USER: ${POSTGRES_USER:-pirulito}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - ./external/base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  game-carpe-hmg:
+    build: .
+    container_name: game-carpe-hmg
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT_HMG:-8081}:8080"
+      - "${APP_HTTPS_PORT_HMG:-8444}:8444"
+    environment:
+      PORT: 8080
+      HTTPS_PORT: 8444
+      STATIC_DIR: /external/pirulito
+      DATABASE_URL: postgres://${POSTGRES_USER:-pirulito}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}@postgres-hmg:5432/${POSTGRES_DB_HMG:-pirulito_game_hmg}
+    volumes:
+      - ./external:/external
+    depends_on:
+      postgres-hmg:
+        condition: service_healthy
