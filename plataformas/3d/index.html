@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pirulito 3D — Condomínio Carpe Diem</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD Superior Completo (espelho oficial do 2D) -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left-col">
+        <div class="hud-row">
+          <div class="hud-pill hud-lives" title="Vidas"><span>❤️</span><span id="hud-lives">X 20</span></div>
+          <div class="hud-pill hud-farts" title="Puns restantes (Tecla Z)"><span>💨</span><span id="hud-farts">X 5</span></div>
+          <div class="hud-pill hud-progress" title="Progresso da Fase 1">
+            <div class="prog-bg"><div id="hud-progress-fill" class="prog-fill"></div></div>
+            <strong id="hud-progress-text">0%</strong>
+          </div>
+          <button id="hud-slot1" class="hud-pill hud-slot-btn" type="button" title="Slot Arma 1 (Tecla R)">
+            <span id="hud-slot1-icon">▫️</span><strong id="hud-slot1-label">R</strong>
+          </button>
+          <button id="hud-slot2" class="hud-pill hud-slot-btn" type="button" title="Slot Arma 2 (Tecla T)">
+            <span id="hud-slot2-icon">▫️</span><strong id="hud-slot2-label">T</strong>
+          </button>
+          <div id="hud-key" class="hud-pill hud-key hidden" title="Chave do Portão">🔑 Chave</div>
+        </div>
+        <div class="hud-row">
+          <span class="hud-pill hud-stage">Fase 1: Jardim Europa</span>
+          <span class="hud-pill hud-climate">☀️ Dia</span>
+          <span id="hud-objective" class="hud-pill hud-objective">🗑️ X 15</span>
+          <span id="hud-house" class="hud-pill hud-house">Portaria</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill" title="Pontuação"><span>⭐</span><span id="hud-score">0</span></div>
+        <div class="hud-pill" title="Lixeiras coletadas"><span>🗑️</span><span id="hud-trash">0/15</span></div>
+        <div class="hud-pill" title="Moedas da Capivara"><span>🪙</span><span id="hud-coins">0</span></div>
+        <button class="hud-btn" id="btn-mute" type="button" title="Som">🔊</button>
+        <button class="hud-btn hud-btn-backpack" id="btn-backpack" type="button" title="Mochila (Tecla S / M)">🎒</button>
+        <button class="hud-btn" id="btn-pause" type="button" title="Pausar (Tecla A / ESC)">⏸️</button>
+        <a class="hud-btn hud-btn-2d" href="/2d/" title="Ir para a versão 2D">2D</a>
+      </div>
+    </header>
+
+    <!-- Banner de feedback rápido -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Modal Chamativo de Conquista Secreta (estilo lendário do 2D) -->
+    <div id="unlock-showcase" class="unlock-showcase hidden">
+      <div class="unlock-rays"></div>
+      <div class="unlock-card">
+        <div id="unlock-badge" class="unlock-badge">🏆 CONQUISTA SECRETA DESBLOQUEADA!</div>
+        <div id="unlock-icon" class="unlock-icon">🎱</div>
+        <h2 id="unlock-title" class="unlock-title">TACO DE SINUCA!</h2>
+        <p id="unlock-subtitle" class="unlock-subtitle">Permanente em Armas (∞)</p>
+        <div id="unlock-footer" class="unlock-footer">Segredo descoberto!</div>
+      </div>
+    </div>
+
+    <!-- Dica de controles (Desktop — teclas oficiais do 2D) -->
+    <div id="desktop-hints" class="desktop-hints hidden">
+      <span><b>Setas</b> Mover (X/Z)</span>
+      <span><b>Espaço</b> Pular</span>
+      <span><b>Q</b> ✋ Mão/NPC/Bar</span>
+      <span><b>W</b> 🦶 Chute</span>
+      <span><b>E</b> 🏏 Porrete</span>
+      <span><b>Z</b> 💨 Pum</span>
+      <span><b>S</b> 🎒 Mochila</span>
+      <span><b>R / T</b> 🔫 Slots 1/2</span>
+      <span><b>A / ESC</b> ⏸️ Pausa</span>
+    </div>
+
+    <!-- Controles Touch (Mobile / Tablet) -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="joystick-zone" class="joystick-zone">
+        <div class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <div class="action-pad">
+        <button class="act-btn act-jump" data-action="jump" type="button">⬆️</button>
+        <button class="act-btn act-hand" data-action="hand" type="button">✋</button>
+        <button class="act-btn act-kick" data-action="kick" type="button">🦶</button>
+        <button class="act-btn act-bat" data-action="bat" type="button">🏏</button>
+        <button class="act-btn act-fart" data-action="fart" type="button">💨</button>
+        <button id="touch-slot0" class="act-btn act-slot hidden" data-action="slot0" type="button">R</button>
+        <button id="touch-slot1" class="act-btn act-slot hidden" data-action="slot1" type="button">T</button>
+      </div>
+    </div>
+
+    <!-- Menu Inicial / Loading -->
+    <div id="overlay-start" class="overlay">
+      <div class="modal-card">
+        <div class="badge-3d">FASE 1 • JARDIM EUROPA (2.5D)</div>
+        <h1>🍭 Pirulito 3D</h1>
+        <p class="subtitle">Condomínio Carpe Diem Village</p>
+
+        <div class="difficulty-box">
+          <label class="difficulty-label">Nível de Dificuldade</label>
+          <div class="difficulty-bar" data-diff-group="menu">
+            <button type="button" class="diff-btn" data-diff="story">📖 História</button>
+            <button type="button" class="diff-btn" data-diff="easy">😊 Fácil</button>
+            <button type="button" class="diff-btn active" data-diff="medium">⚖️ Médio</button>
+            <button type="button" class="diff-btn" data-diff="hard">🔥 Difícil</button>
+            <button type="button" class="diff-btn" data-diff="superMassa">💀 Super</button>
+          </div>
+          <div id="menu-diff-desc" class="difficulty-desc"></div>
+        </div>
+
+        <div id="loading-box" class="loading-box">
+          <div class="loading-bar-bg"><div id="loading-bar" class="loading-bar"></div></div>
+          <span id="loading-text">Carregando modelos 3D...</span>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-continue-save" class="continue-btn hidden" type="button">▶ Continuar Jogo Salvo</button>
+          <button id="btn-start" class="primary-btn" type="button" disabled>▶ Jogar Fase 1 (3D)</button>
+          <a class="secondary-btn" href="/2d/">Voltar para Versão 2D</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal da Mochila (Tecla S / M — SOMENTE itens possuídos, igual ao 2D) -->
+    <div id="overlay-backpack" class="overlay hidden">
+      <div class="modal-card modal-wide">
+        <h2>🎒 Mochila do Pirulito</h2>
+        <p class="desc">Equipe suas armas conquistadas nos <strong>Slots 1 (R)</strong> e <strong>2 (T)</strong>.<br />Para comprar novas armas, visite a Prateleira 3 dentro do <strong>Bar do Mazola</strong>!</p>
+        <div id="backpack-list" class="weapon-list"></div>
+        <div class="modal-actions">
+          <button id="btn-close-backpack" class="primary-btn" type="button">Voltar ao Jogo (S)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal da Loja (Prateleira 3 EXCLUSIVA dentro do Bar do Mazola) -->
+    <div id="overlay-bar-shop" class="overlay hidden">
+      <div class="modal-card modal-wide">
+        <h2>🍺 Bar do Mazola — Prateleira 3 (Armas)</h2>
+        <p class="desc">Suas Moedas da Capivara: <strong id="bar-shop-coins">0</strong> 🪙</p>
+        <div id="bar-shop-list" class="weapon-list"></div>
+        <div class="modal-actions">
+          <button id="btn-close-bar-shop" class="primary-btn" type="button">Sair da Prateleira</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal da Jukebox do Bar do Mazola -->
+    <div id="overlay-jukebox" class="overlay hidden">
+      <div class="modal-card">
+        <h2>🎵 Jukebox do Bar do Mazola</h2>
+        <p class="desc">Escolha uma música clássica para tocar no bar:</p>
+        <div id="jukebox-list" class="modal-actions"></div>
+        <div class="modal-actions" style="margin-top: 12px;">
+          <button id="btn-close-jukebox" class="secondary-btn" type="button">Fechar Jukebox</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tela de Pausa Completa (Tecla A / ESC — igual ao 2D!) -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="modal-card">
+        <div class="badge-3d">ESC / A • PAUSA</div>
+        <h2>⏸️ Jogo Pausado</h2>
+        <div class="difficulty-box">
+          <label class="difficulty-label">Nível de Dificuldade</label>
+          <div class="difficulty-bar" data-diff-group="pause">
+            <button type="button" class="diff-btn" data-diff="story">📖 História</button>
+            <button type="button" class="diff-btn" data-diff="easy">😊 Fácil</button>
+            <button type="button" class="diff-btn active" data-diff="medium">⚖️ Médio</button>
+            <button type="button" class="diff-btn" data-diff="hard">🔥 Difícil</button>
+            <button type="button" class="diff-btn" data-diff="superMassa">💀 Super</button>
+          </div>
+          <div id="pause-diff-desc" class="difficulty-desc"></div>
+        </div>
+        <div id="pause-save-status" class="save-status"></div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="primary-btn" type="button">▶ Voltar ao Jogo</button>
+          <button id="btn-save-game" class="continue-btn" type="button">💾 Salvar Jogo</button>
+          <button id="btn-restart-pause" class="secondary-btn" type="button">🔄 Novo Jogo</button>
+          <button id="btn-fullscreen" class="secondary-btn" type="button">⛶ Tela Cheia</button>
+          <button id="btn-back-menu" class="secondary-btn" type="button">🏠 Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tela de Vitória / Game Over -->
+    <div id="overlay-end" class="overlay hidden">
+      <div class="modal-card">
+        <h2 id="end-title">🎉 Fase 1 Concluída!</h2>
+        <p id="end-desc" class="desc"></p>
+        <div class="stats-grid">
+          <div class="stat-item"><span>Lixeiras</span><strong id="stat-trash">15/15</strong></div>
+          <div class="stat-item"><span>Pontuação</span><strong id="stat-score">0</strong></div>
+          <div class="stat-item"><span>Moedas</span><strong id="stat-coins">0</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-play-again" class="primary-btn" type="button">🔄 Jogar Novamente</button>
+          <a class="secondary-btn" href="/2d/">Ir para Versão 2D</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

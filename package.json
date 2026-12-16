@@ -5,8 +5,11 @@
   "type": "module",
   "scripts": {
     "dev:client": "vite",
+    "dev:3d": "vite --config plataformas/3d/vite.config.mjs",
     "build": "vite build",
+    "build:3d": "vite build --config plataformas/3d/vite.config.mjs",
     "publish": "vite build && node scripts/publish.mjs",
+    "publish:3d": "vite build --config plataformas/3d/vite.config.mjs && node scripts/publish-3d.mjs",
     "android:apk": "node scripts/build-android.mjs",
     "android:hibrido": "node scripts/build-android-hibrido.mjs",
     "windows:exe": "node scripts/build-windows.mjs",
@@ -24,6 +27,7 @@
   "dependencies": {
     "express": "^4.21.2",
     "pg": "^8.13.3",
+    "three": "^0.187.0",
     "ws": "^8.23.1"
   },
   "devDependencies": {

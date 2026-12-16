@@ -7,6 +7,7 @@ dist/
 .env
 .env.*
 !.env.example
+/conf.json
 cx-contabo.json
 external/certs/
 *.key
@@ -19,6 +20,7 @@ backup/
 external/
 
 # Artefatos de build multiplataforma
+plataformas/3d/dist/
 *.apk
 *.aab
 plataformas/windows/*.exe

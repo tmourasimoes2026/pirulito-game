@@ -38,6 +38,7 @@ const port = Number(process.env.PORT) || 8080;
 const httpsPort = Number(process.env.HTTPS_PORT) || 0;
 const certsDir = process.env.CERTS_DIR || path.resolve(path.dirname(process.env.STATIC_DIR || '/external/pirulito'), 'certs');
 const staticDir = process.env.STATIC_DIR || path.resolve('external/pirulito');
+const staticDir3d = process.env.STATIC_DIR_3D || path.resolve(path.dirname(staticDir), 'pirulito-3d');
 const ALLOWED_TASK_CATEGORIES = new Set(['Nova', 'Inovação', 'Bug']);
 
 function formatDateTimeBr(value) {
@@ -464,6 +465,36 @@ app.post('/api/player-profile', async (req, res) => {
 
 // Bloqueia acesso HTTP direto à pasta interna /server dentro de /external/pirulito
 app.use('/server', (_req, res) => res.status(404).end());
+app.use('/2d/server', (_req, res) => res.status(404).end());
+app.use('/3d/server', (_req, res) => res.status(404).end());
+
+// Versão 3D (/3d) -> external/pirulito-3d
+app.use('/3d', (req, res, next) => {
+  if (req.originalUrl === '/3d') return res.redirect(302, '/3d/');
+  return next();
+});
+app.use('/3d', express.static(staticDir3d, { index: 'index.html', etag: false, lastModified: false, maxAge: 0 }));
+app.get('/3d/*', (_req, res) => {
+  const indexPath3d = path.join(staticDir3d, 'index.html');
+  if (fs.existsSync(indexPath3d)) {
+    return res.sendFile(indexPath3d);
+  }
+  return res.status(503).send('Arquivos do jogo 3D ainda não foram publicados em /external/pirulito-3d.');
+});
+
+// Versão 2D (/2d e /) -> external/pirulito
+app.use('/2d', (req, res, next) => {
+  if (req.originalUrl === '/2d') return res.redirect(302, '/2d/');
+  return next();
+});
+app.use('/2d', express.static(staticDir, { index: 'index.html', etag: false, lastModified: false, maxAge: 0 }));
+app.get('/2d/*', (_req, res) => {
+  const indexPath = path.join(staticDir, 'index.html');
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
+  }
+  return res.status(503).send('Arquivos do jogo ainda não foram publicados em /external/pirulito.');
+});
 
 app.use(express.static(staticDir, { index: 'index.html', etag: false, lastModified: false, maxAge: 0 }));
 

@@ -30,6 +30,7 @@ services:
       PORT: 8080
       HTTPS_PORT: 8444
       STATIC_DIR: /external/pirulito
+      STATIC_DIR_3D: /external/pirulito-3d
       DATABASE_URL: postgres://${POSTGRES_USER:-pirulito}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}@postgres-hmg:5432/${POSTGRES_DB_HMG:-pirulito_game_hmg}
     volumes:
       - ./external:/external
