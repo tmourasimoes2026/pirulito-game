@@ -10,6 +10,16 @@
   <div id="game-root">
     <canvas id="game-canvas"></canvas>
 
+    <!-- TV do Bar do Mazola com vídeo real do YouTube projetado sobre a moldura 3D -->
+    <div id="bar-tv-wrap" class="bar-tv-wrap hidden">
+      <iframe
+        id="bar-tv-frame"
+        title="TV do Bar do Mazola"
+        allow="autoplay; encrypted-media"
+        allowfullscreen
+      ></iframe>
+    </div>
+
     <!-- HUD Superior Completo (espelho oficial do 2D) -->
     <header id="hud" class="hud hidden">
       <div class="hud-left-col">
@@ -138,6 +148,18 @@
       </div>
     </div>
 
+    <!-- Modal da Prateleira 2 (Roupas, Acessórios & Consumíveis do Bar do Mazola) -->
+    <div id="overlay-shelf2" class="overlay hidden">
+      <div class="modal-card modal-wide">
+        <h2>👕 Bar do Mazola — Roupas & Acessórios</h2>
+        <p class="desc">Suas Moedas da Capivara: <strong id="shelf2-coins">0</strong> 🪙</p>
+        <div id="shelf2-list" class="weapon-list"></div>
+        <div class="modal-actions">
+          <button id="btn-close-shelf2" class="primary-btn" type="button">Sair da Prateleira</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Modal da Loja (Prateleira 3 EXCLUSIVA dentro do Bar do Mazola) -->
     <div id="overlay-bar-shop" class="overlay hidden">
       <div class="modal-card modal-wide">
@@ -150,14 +172,30 @@
       </div>
     </div>
 
+    <!-- Modal dos Fliperamas 2D (Space Invaders & Tetris) -->
+    <div id="overlay-arcade" class="overlay hidden">
+      <div class="modal-card">
+        <h2 id="arcade-title">👾 Space Invaders</h2>
+        <p class="desc">Pontuação no Fliperama: <strong id="arcade-score">0</strong> ⭐</p>
+        <canvas id="arcade-canvas" width="320" height="360"></canvas>
+        <p id="arcade-hint" class="desc" style="margin-top: 8px; margin-bottom: 12px; font-size: 12px;">
+          Setas ⬅️ ➡️ movem • Espaço atira / gira
+        </p>
+        <div class="modal-actions">
+          <button id="btn-close-arcade" class="primary-btn" type="button">Sair do Fliperama (Somar Pontos)</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Modal da Jukebox do Bar do Mazola -->
     <div id="overlay-jukebox" class="overlay hidden">
       <div class="modal-card">
         <h2>🎵 Jukebox do Bar do Mazola</h2>
-        <p class="desc">Escolha uma música clássica para tocar no bar:</p>
+        <p class="desc">Clique ou use ⬆️⬇️ + Enter para escolher uma música:</p>
         <div id="jukebox-list" class="modal-actions"></div>
         <div class="modal-actions" style="margin-top: 12px;">
-          <button id="btn-close-jukebox" class="secondary-btn" type="button">Fechar Jukebox</button>
+          <button id="btn-stop-jukebox" class="secondary-btn" type="button">🔇 Parar Jukebox</button>
+          <button id="btn-close-jukebox" class="primary-btn" type="button">Fechar Jukebox</button>
         </div>
       </div>
     </div>

@@ -88,16 +88,16 @@ export const WEAPON_CATALOG = {
   }
 };
 
-// Offsets calibrados no espaço local do osso RightHand (em metros reais antes da escala inversa)
+// Offsets calibrados no espaço limpo de player.visual (+Z = SEMPRE à frente do Pirulito, +Y = cima!)
 const HAND_TRANSFORMS = {
-  poolCue: { pos: [0.02, 0.06, -0.04], rot: [-Math.PI / 2, 0, 0], height: 1.85 },
-  baseballBat: { pos: [0.02, 0.08, -0.02], rot: [-Math.PI / 2.4, 0, 0.12], height: 1.15 },
-  captainShield: { pos: [0.08, 0.04, 0.08], rot: [0, Math.PI / 2, 0], height: 0.85 },
-  thorHammer: { pos: [0.02, 0.06, -0.02], rot: [-Math.PI / 2.6, 0, 0], height: 0.88 },
-  revolver38: { pos: [0.02, 0.09, 0.04], rot: [-Math.PI / 2, 0, Math.PI / 2], height: 0.36 },
-  grenade: { pos: [0.02, 0.08, 0.04], rot: [0, 0, 0], height: 0.24 },
-  warTank: { pos: [0.04, 0.1, 0.04], rot: [-Math.PI / 2, 0, 0], height: 1.1 },
-  natoCaramelSnack: { pos: [0.02, 0.08, 0.05], rot: [0, 0, 0], height: 0.32 }
+  poolCue: { pos: [0, 0.04, 0.08], rot: [Math.PI / 2 - 0.14, 0, 0], height: 1.85 },
+  baseballBat: { pos: [0, 0.06, 0.08], rot: [Math.PI / 2 - 0.55, 0, 0.12], height: 1.15 },
+  captainShield: { pos: [0.1, 0.02, 0.16], rot: [0, 0, 0], height: 0.85 },
+  thorHammer: { pos: [0, 0.06, 0.1], rot: [Math.PI / 2 - 0.45, 0, 0], height: 0.88 },
+  revolver38: { pos: [0, 0.04, 0.18], rot: [0, 0, 0], height: 0.36 },
+  grenade: { pos: [0, 0.04, 0.08], rot: [0, 0, 0], height: 0.24 },
+  warTank: { pos: [0.06, 0.14, 0.15], rot: [Math.PI / 2, 0, 0], height: 1.1 },
+  natoCaramelSnack: { pos: [0, 0.04, 0.08], rot: [0, 0, 0], height: 0.32 }
 };
 
 function buildProceduralWeaponMesh(id) {
@@ -179,16 +179,9 @@ export class WeaponSystem {
     this.equippedSlots = [null, null]; // Slot 0 = R, Slot 1 = T
     this.activeVisualId = null;
 
-    // Suporte acoplado DIRETAMENTE ao osso RightHand do esqueleto FBX (zero flutuação!)
+    // Suporte fica em player.visual (+Z = SEMPRE à frente!), mas a posição cola frame a frame no osso RightHand!
     this.handRoot = new THREE.Group();
-    if (this.player.rightHandBone) {
-      const invScale = 1 / (this.player.modelScale || 1);
-      this.handRoot.scale.setScalar(invScale);
-      this.player.rightHandBone.add(this.handRoot);
-    } else {
-      this.handRoot.position.set(0.46, 1.12, 0.36);
-      this.player.visual.add(this.handRoot);
-    }
+    this.player.visual.add(this.handRoot);
 
     this.handMount = new THREE.Group();
     this.handRoot.add(this.handMount);
@@ -197,6 +190,8 @@ export class WeaponSystem {
     this.shieldOut = false;
     this.projectiles = [];
     this.effects = [];
+    this._handDeltaQuat = new THREE.Quaternion();
+    this._identityQuat = new THREE.Quaternion();
   }
 
   grant(id, amount) {
@@ -355,6 +350,7 @@ export class WeaponSystem {
 
     if (def.type === 'thrust') {
       this.player.triggerWeaponAnim('thrust');
+      this._startWeaponAnim('thrust', 0.42);
       this.sound.kick();
       this._spawnChalkDust(new THREE.Vector3(pPos.x + dir * 2.4, pPos.y, pPos.z));
       let hits = 0;
@@ -372,6 +368,7 @@ export class WeaponSystem {
 
     if (def.type === 'swing') {
       this.player.triggerWeaponAnim('swing');
+      this._startWeaponAnim('swing', 0.44);
       this.sound.kick();
       this._spawnSwingArc(pPos, dir);
       let hits = 0;
@@ -388,6 +385,7 @@ export class WeaponSystem {
 
     if (def.type === 'slam') {
       this.player.triggerWeaponAnim('slam');
+      this._startWeaponAnim('slam', 0.5);
       this.sound.thunder();
       this._spawnLightningAndShockwave(new THREE.Vector3(pPos.x + dir * 2.2, 0, pPos.z));
       let hits = 0;
@@ -530,11 +528,18 @@ export class WeaponSystem {
     this.effects = [];
   }
 
-  update(dt, entities, sky) {
-    // Oculta temporariamente a arma especial na mão enquanto o Porrete Preto (E) estiver batendo (nunca substitui o Porrete!)
+  update(dt, entities, sky, insideBar = false) {
+    // Cola a empunhadura na posição E no balanço/rotação real da mão direita a cada frame (respirando, andando e atacando!)
+    this.player.getRightHandLocalPos(this.handRoot.position);
+    this.player.getRightHandLocalDeltaQuat(this._handDeltaQuat);
+    // Mistura suave com identidade para acompanhar a respiração/andar sem nunca virar a arma para trás
+    this.handRoot.quaternion.copy(this._identityQuat).slerp(this._handDeltaQuat, this.weaponAnim ? 0.35 : 0.72);
+
+    // Oculta temporariamente a arma especial na mão enquanto o Porrete Preto (E) estiver batendo ou consumindo item no bar
     if (this.activeVisualId) {
       const hideForShield = this.activeVisualId === 'captainShield' && this.shieldOut;
-      this.handMount.visible = !hideForShield && !this.player.isUsingBat();
+      const hideForConsume = Boolean(this.player.consumeAnim);
+      this.handMount.visible = !hideForShield && !this.player.isUsingBat() && !hideForConsume;
     }
 
     if (this.weaponAnim) {
@@ -591,7 +596,7 @@ export class WeaponSystem {
 
       let remove = p.life <= 0;
 
-      if (sky.checkProjectileHit(p.mesh.position)) {
+      if (!insideBar && sky.checkProjectileHit(p.mesh.position)) {
         this._spawnExplosion(p.mesh.position);
         p.onHitPlane();
         if (!p.boomerang) remove = true;
@@ -600,16 +605,18 @@ export class WeaponSystem {
       if (!remove && p.gravity > 0 && p.mesh.position.y <= 0.25) {
         if (p.explosive) {
           this._spawnExplosion(p.mesh.position);
-          for (const e of entities.enemies) {
-            if (e.state !== 'alive') continue;
-            const d = Math.hypot(e.group.position.x - p.mesh.position.x, e.group.position.z - p.mesh.position.z);
-            if (d < 4.5 && entities.defeatEnemy(e, this.player.facing)) p.onHitEnemy(e);
+          if (!insideBar) {
+            for (const e of entities.enemies) {
+              if (e.state !== 'alive') continue;
+              const d = Math.hypot(e.group.position.x - p.mesh.position.x, e.group.position.z - p.mesh.position.z);
+              if (d < 4.5 && entities.defeatEnemy(e, this.player.facing)) p.onHitEnemy(e);
+            }
           }
         }
         remove = true;
       }
 
-      if (!remove) {
+      if (!remove && !insideBar) {
         for (const e of entities.enemies) {
           if (e.state !== 'alive') continue;
           const d = Math.hypot(e.group.position.x - p.mesh.position.x, e.group.position.z - p.mesh.position.z);

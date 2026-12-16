@@ -94,10 +94,12 @@ export class EndgameManager {
     this.sound = sound;
 
     this.hasKey = false;
+    this.unlockingAnim = null;
     this.gateOpened = false;
     this.gateOpenProgress = 0;
     this.portalTriggered = false;
     this.pedroState = null;
+    this.lockSparks = [];
 
     this._buildIronGate();
     this._buildPortal();
@@ -161,9 +163,26 @@ export class EndgameManager {
     );
     shackle.rotation.y = Math.PI / 2;
     shackle.position.y = 0.32;
+    this.padlockShackle = shackle;
     this.padlock.add(lockBody, shackle);
     this.padlock.position.set(-0.22, 1.55, -0.15);
     this.gateGroup.add(this.padlock);
+
+    this.lockKey = new THREE.Group();
+    const kGold = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xeab308,
+      emissiveIntensity: 0.65,
+      metalness: 0.85,
+      roughness: 0.2
+    });
+    const kRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 16), kGold);
+    const kShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8), kGold);
+    kShaft.rotation.z = Math.PI / 2;
+    kShaft.position.x = 0.26;
+    this.lockKey.add(kRing, kShaft);
+    this.lockKey.visible = false;
+    this.gateGroup.add(this.lockKey);
   }
 
   _buildPortal() {
@@ -205,12 +224,34 @@ export class EndgameManager {
     this.hasKey = true;
   }
 
-  tryOpenGate(playerX, onUnlocked) {
-    if (this.gateOpened || !this.hasKey) return false;
-    if (playerX >= WORLD.gateX - 2.6) {
-      this.gateOpened = true;
-      this.sound.playSfxFile('sfx-cadeado', 0.75);
-      onUnlocked();
+  _spawnLockSparks() {
+    for (let i = 0; i < 12; i++) {
+      const m = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.1, 0),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 1 })
+      );
+      m.position.set(WORLD.gateX - 0.3, 1.55, 0.65);
+      this.scene.add(m);
+      this.lockSparks.push({
+        mesh: m,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 4.5, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 4.5),
+        life: 0.75,
+        maxLife: 0.75
+      });
+    }
+  }
+
+  tryOpenGate(player, onUnlocked) {
+    if (this.gateOpened || this.unlockingAnim || !this.hasKey) return false;
+    if (player.root.position.x >= WORLD.gateX - 2.6) {
+      player.facing = 1;
+      player.setHoldingKey(false);
+      player.triggerAttack('hand');
+      this.lockKey.visible = true;
+      this.lockKey.position.set(-1.35, 1.55, -0.15);
+      this.lockKey.rotation.set(0, 0, 0);
+      this.sound.playSfxFile('sfx-cadeado', 0.8);
+      this.unlockingAnim = { timer: 0, sparked: false, onUnlocked };
       return true;
     }
     return false;
@@ -235,6 +276,7 @@ export class EndgameManager {
 
   reset() {
     this.hasKey = false;
+    this.unlockingAnim = null;
     this.gateOpened = false;
     this.gateOpenProgress = 0;
     this.portalTriggered = false;
@@ -244,6 +286,9 @@ export class EndgameManager {
     this.leafFront.rotation.y = 0;
     this.padlock.visible = true;
     this.padlock.position.set(-0.22, 1.55, -0.15);
+    this.padlockShackle.position.y = 0.32;
+    this.padlockShackle.rotation.z = 0;
+    this.lockKey.visible = false;
     this.pedro.root.visible = false;
     if (this.pedroSpeech) {
       this.pedro.root.remove(this.pedroSpeech);
@@ -252,6 +297,41 @@ export class EndgameManager {
   }
 
   update(dt, elapsed, playerPos) {
+    if (this.unlockingAnim) {
+      this.unlockingAnim.timer += dt;
+      const t = this.unlockingAnim.timer;
+      if (t < 0.42) {
+        const p = t / 0.42;
+        this.lockKey.position.x = -1.35 + p * 0.78;
+      } else if (t < 0.85) {
+        const p = (t - 0.42) / 0.43;
+        this.lockKey.position.x = -0.57;
+        this.lockKey.rotation.x = p * (Math.PI * 0.65);
+        this.padlockShackle.position.y = 0.32 + p * 0.16;
+        this.padlockShackle.rotation.z = p * 0.5;
+        if (!this.unlockingAnim.sparked) {
+          this.unlockingAnim.sparked = true;
+          this._spawnLockSparks();
+        }
+      } else {
+        this.lockKey.visible = false;
+        this.gateOpened = true;
+        const cb = this.unlockingAnim.onUnlocked;
+        this.unlockingAnim = null;
+        if (cb) cb();
+      }
+    }
+
+    for (let i = this.lockSparks.length - 1; i >= 0; i--) {
+      const s = this.lockSparks[i];
+      s.life -= dt;
+      s.mesh.position.addScaledVector(s.vel, dt);
+      s.mesh.material.opacity = Math.max(0, s.life / s.maxLife);
+      if (s.life <= 0) {
+        this.scene.remove(s.mesh);
+        this.lockSparks.splice(i, 1);
+      }
+    }
     // Abertura animada do Portão e queda do cadeado
     if (this.gateOpened && this.gateOpenProgress < 1) {
       this.gateOpenProgress = Math.min(1, this.gateOpenProgress + dt * 1.6);

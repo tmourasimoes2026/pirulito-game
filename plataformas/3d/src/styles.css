@@ -685,6 +685,81 @@ body,
   margin-top: auto;
 }
 
+/* TV do Bar do Mazola projetada sobre a moldura 3D */
+.bar-tv-wrap {
+  position: fixed;
+  z-index: 12;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #020617;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+#bar-tv-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+/* Canvas dos Fliperamas 2D */
+#arcade-canvas {
+  display: block;
+  margin: 0 auto;
+  border-radius: 10px;
+  border: 3px solid #38bdf8;
+  background: #020617;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+  max-width: 100%;
+  height: auto;
+}
+
+/* Destaque da faixa selecionada/ativa na Jukebox */
+.jukebox-btn.selected {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.2);
+  color: #fef08a;
+}
+
+.jukebox-btn.playing {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.24);
+  color: #bbf7d0;
+}
+
+/* Miniatura visual dos itens nas Lojas e Mochila */
+.weapon-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.item-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #0f172a;
+}
+
+.weapon-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* Destaque de foco para navegação por Teclado / Joystick em TODOS os menus */
+.ui-focus {
+  outline: 3px solid #facc15 !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.55) !important;
+  transform: scale(1.02);
+}
+
 @media (max-width: 900px) {
   .desktop-hints {
     display: none !important;

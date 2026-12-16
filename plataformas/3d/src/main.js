@@ -8,11 +8,14 @@ import { NpcManager } from './npcs.js';
 import { SkyManager } from './sky.js';
 import { WeaponSystem, WEAPON_CATALOG } from './weapons.js';
 import { EndgameManager } from './endgame.js';
-import { BarMazolaManager, JUKEBOX_TRACKS } from './barMazola.js';
+import { BarMazolaManager, JUKEBOX_TRACKS, SHELF2_ITEMS } from './barMazola.js';
+import { ArcadeRunner } from './arcades.js';
+import { getItemThumbnail } from './itemThumbnails.js';
 import { InputController } from './input.js';
 import { SoundManager } from './audio.js';
 
 const SAVE_KEY = 'pirulito_3d_stage1_save_v1';
+const BAR_TV_EMBED_URL = 'https://www.youtube.com/embed/1AE1qFdog_Y?autoplay=1&mute=1&start=60&controls=0&modestbranding=1&rel=0&playsinline=1';
 
 const DIFFICULTY_LEVELS = {
   story: { id: 'story', lives: 99, speedMult: 0.72, scoreMult: 0, immortal: true, desc: '📖 História: Pirulito NÃO morre, capivaras mais calmas, sem pontuação.' },
@@ -31,9 +34,17 @@ const btnContinueSave = document.getElementById('btn-continue-save');
 const overlayStart = document.getElementById('overlay-start');
 const overlayPause = document.getElementById('overlay-pause');
 const overlayBackpack = document.getElementById('overlay-backpack');
+const overlayShelf2 = document.getElementById('overlay-shelf2');
 const overlayBarShop = document.getElementById('overlay-bar-shop');
+const overlayArcade = document.getElementById('overlay-arcade');
 const overlayJukebox = document.getElementById('overlay-jukebox');
 const overlayEnd = document.getElementById('overlay-end');
+const barTvWrap = document.getElementById('bar-tv-wrap');
+const barTvFrame = document.getElementById('bar-tv-frame');
+const arcadeCanvas = document.getElementById('arcade-canvas');
+const arcadeTitleEl = document.getElementById('arcade-title');
+const arcadeScoreEl = document.getElementById('arcade-score');
+const arcadeHintEl = document.getElementById('arcade-hint');
 const unlockEl = document.getElementById('unlock-showcase');
 const toastEl = document.getElementById('toast');
 
@@ -182,7 +193,7 @@ async function boot() {
   const barMazola = new BarMazolaManager(scene, models, sound);
 
   const state = {
-    mode: 'start', // 'start' | 'playing' | 'cutscene' | 'paused' | 'backpack' | 'barShop' | 'jukebox' | 'ended'
+    mode: 'start', // 'start' | 'playing' | 'cutscene' | 'paused' | 'backpack' | 'shelf2' | 'barShop' | 'arcade' | 'jukebox' | 'ended'
     difficulty: 'medium',
     lives: 20,
     trash: 0,
@@ -190,8 +201,82 @@ async function boot() {
     coins: 0,
     farts: 5,
     cameraShake: 0,
-    gateWarnCooldown: 0
+    gateWarnCooldown: 0,
+    jukeboxSelectedIdx: 0,
+    tvActive: false,
+    ownedClothing: new Set()
   };
+
+  const arcadeRunner = new ArcadeRunner(
+    arcadeCanvas,
+    (sc) => {
+      if (arcadeScoreEl) arcadeScoreEl.textContent = `${sc}`;
+    },
+    sound,
+    () => closeSubModals()
+  );
+
+  let uiFocusIdx = 0;
+  function getActiveOverlay() {
+    if (state.mode === 'start') return overlayStart;
+    if (state.mode === 'paused') return overlayPause;
+    if (state.mode === 'backpack') return overlayBackpack;
+    if (state.mode === 'shelf2') return overlayShelf2;
+    if (state.mode === 'barShop') return overlayBarShop;
+    if (state.mode === 'jukebox') return overlayJukebox;
+    if (state.mode === 'ended') return overlayEnd;
+    return null;
+  }
+
+  function getFocusableControls(overlay) {
+    if (!overlay) return [];
+    return Array.from(overlay.querySelectorAll('button:not(.hidden), a.secondary-btn:not(.hidden)'));
+  }
+
+  function applyUiFocus(idx = 0) {
+    document.querySelectorAll('.ui-focus').forEach((el) => el.classList.remove('ui-focus'));
+    const overlay = getActiveOverlay();
+    const controls = getFocusableControls(overlay);
+    if (!controls.length) return;
+    uiFocusIdx = ((idx % controls.length) + controls.length) % controls.length;
+    const target = controls[uiFocusIdx];
+    target.classList.add('ui-focus');
+    target.scrollIntoView({ block: 'nearest' });
+  }
+
+  function handleUiEvent(cmd) {
+    const overlay = getActiveOverlay();
+    if (!overlay) return;
+    const controls = getFocusableControls(overlay);
+    if (!controls.length) return;
+
+    if (cmd === 'back') {
+      if (['paused', 'backpack', 'shelf2', 'barShop', 'jukebox'].includes(state.mode)) {
+        closeSubModals();
+      }
+      return;
+    }
+    if (cmd === 'confirm') {
+      const target = controls[uiFocusIdx] || controls[0];
+      if (target && !target.disabled) {
+        target.click();
+      } else if (target?.disabled) {
+        showToast('🪙 Moedas insuficientes para este item!');
+      }
+      return;
+    }
+
+    const step = cmd === 'down' || cmd === 'right' ? 1 : -1;
+    applyUiFocus(uiFocusIdx + step);
+  }
+
+  function hideBarTv(unload = false) {
+    barTvWrap.classList.add('hidden');
+    if (unload && state.tvActive) {
+      barTvFrame.src = 'about:blank';
+      state.tvActive = false;
+    }
+  }
 
   function isUnlockModalOpen() {
     return !unlockEl.classList.contains('hidden');
@@ -271,7 +356,7 @@ async function boot() {
     } else if (!endgame.gateOpened) {
       objEl.textContent = '🔑 Vá abrir o Portão!';
     } else {
-      objEl.textContent = barMazola.inside ? '🍺 Bar do Mazola' : '🌀 Vá ao Bar / Portal!';
+      objEl.textContent = barMazola.inside ? '🌀 Saia p/ o Portal!' : '🌀 Vá ao Bar / Portal!';
     }
 
     // Slots 1 (R) e 2 (T) no HUD e no Touch
@@ -333,6 +418,15 @@ async function boot() {
       const card = document.createElement('div');
       card.className = `weapon-card${inSlot0 || inSlot1 ? ' equipped' : ''}`;
 
+      const head = document.createElement('div');
+      head.className = 'weapon-card-head';
+      const thumb = document.createElement('img');
+      thumb.className = 'item-thumb';
+      thumb.src = getItemThumbnail(def.id);
+      thumb.alt = def.name;
+      const info = document.createElement('div');
+      info.className = 'weapon-card-info';
+
       const title = document.createElement('div');
       title.className = 'weapon-title';
       title.textContent = `${def.icon} ${def.name}`;
@@ -340,6 +434,9 @@ async function boot() {
       const meta = document.createElement('div');
       meta.className = 'weapon-meta';
       meta.textContent = `Munição: ${def.infinite ? 'Infinita (∞)' : `${ammo}x`}`;
+
+      info.append(title, meta);
+      head.append(thumb, info);
 
       const row = document.createElement('div');
       row.className = 'slot-btn-row';
@@ -365,9 +462,10 @@ async function boot() {
       };
 
       row.append(b0, b1);
-      card.append(title, meta, row);
+      card.append(head, row);
       list.appendChild(card);
     }
+    applyUiFocus(uiFocusIdx);
   }
 
   function renderBarShopModal() {
@@ -381,6 +479,15 @@ async function boot() {
       const card = document.createElement('div');
       card.className = `weapon-card${owned ? ' equipped' : ''}`;
 
+      const head = document.createElement('div');
+      head.className = 'weapon-card-head';
+      const thumb = document.createElement('img');
+      thumb.className = 'item-thumb';
+      thumb.src = getItemThumbnail(def.id);
+      thumb.alt = def.name;
+      const info = document.createElement('div');
+      info.className = 'weapon-card-info';
+
       const title = document.createElement('div');
       title.className = 'weapon-title';
       title.textContent = `${def.icon} ${def.name}`;
@@ -388,6 +495,9 @@ async function boot() {
       const meta = document.createElement('div');
       meta.className = 'weapon-meta';
       meta.textContent = def.infinite ? 'Uso infinito (∞)' : `${def.ammoDefault} unidades`;
+
+      info.append(title, meta);
+      head.append(thumb, info);
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -411,32 +521,135 @@ async function boot() {
         };
       }
 
-      card.append(title, meta, btn);
+      card.append(head, btn);
       list.appendChild(card);
     }
+    applyUiFocus(uiFocusIdx);
+  }
+
+  function renderShelf2Modal() {
+    document.getElementById('shelf2-coins').textContent = `${state.coins}`;
+    const list = document.getElementById('shelf2-list');
+    list.innerHTML = '';
+
+    for (const item of SHELF2_ITEMS) {
+      const owned = item.type === 'clothing' && state.ownedClothing.has(item.id);
+      const card = document.createElement('div');
+      card.className = `weapon-card${owned ? ' equipped' : ''}`;
+
+      const head = document.createElement('div');
+      head.className = 'weapon-card-head';
+      const thumb = document.createElement('img');
+      thumb.className = 'item-thumb';
+      thumb.src = getItemThumbnail(item.id);
+      thumb.alt = item.name;
+      const info = document.createElement('div');
+      info.className = 'weapon-card-info';
+
+      const title = document.createElement('div');
+      title.className = 'weapon-title';
+      title.textContent = `${item.icon} ${item.name}`;
+
+      const meta = document.createElement('div');
+      meta.className = 'weapon-meta';
+      meta.textContent = item.desc;
+
+      info.append(title, meta);
+      head.append(thumb, info);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+
+      if (owned) {
+        btn.className = 'weapon-action-btn';
+        btn.textContent = 'Equipar ✓';
+        btn.onclick = () => {
+          player.equipAccessory(item.id);
+          showToast(`${item.icon} ${item.name} equipado!`);
+          renderShelf2Modal();
+        };
+      } else {
+        const canBuy = state.coins >= item.price;
+        btn.className = `weapon-action-btn ${canBuy ? 'buy' : 'locked'}`;
+        btn.textContent = `Comprar (${item.price} 🪙)`;
+        btn.disabled = !canBuy;
+        btn.onclick = () => {
+          if (state.coins < item.price) return;
+          state.coins -= item.price;
+          sound.unlockSecret();
+          if (item.id === 'heinekenBeer') {
+            const maxL = (DIFFICULTY_LEVELS[state.difficulty] || DIFFICULTY_LEVELS.medium).lives;
+            state.lives = Math.min(maxL, state.lives + 5);
+            showToast('🍺 Cerveja Heineken! +5 Vidas ❤️');
+          } else if (item.id === 'weedJoint') {
+            player.drunkTimer = 20;
+            showToast('🍫 Cigarro de Chocolate! 20s Doidão 😵‍💫');
+          } else {
+            state.ownedClothing.add(item.id);
+            player.equipAccessory(item.id);
+            showToast(`${item.icon} ${item.name} comprado e equipado!`);
+          }
+          updateHud();
+          renderShelf2Modal();
+        };
+      }
+
+      card.append(head, btn);
+      list.appendChild(card);
+    }
+    applyUiFocus(uiFocusIdx);
   }
 
   function renderJukeboxModal() {
     const list = document.getElementById('jukebox-list');
     list.innerHTML = '';
-    for (const track of JUKEBOX_TRACKS) {
+    JUKEBOX_TRACKS.forEach((track, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'secondary-btn';
-      btn.textContent = `${track.icon} ${track.title}`;
+      const isPlaying = barMazola.currentTrackId === track.id;
+      btn.className = `secondary-btn jukebox-btn${isPlaying ? ' playing' : ''}`;
+      btn.textContent = `${track.icon} ${track.title}${isPlaying ? ' 🔊 Tocando' : ''}`;
       btn.onclick = () => {
-        barMazola.playJukeboxTrack(track);
+        sound.unlock();
+        barMazola.playJukeboxTrack(track, () => {
+          showToast('🔇 Clique novamente ou verifique o som do navegador!');
+        });
         showToast(`🎵 Tocando: ${track.title}`);
-        closeSubModals();
+        renderJukeboxModal();
       };
       list.appendChild(btn);
+    });
+    applyUiFocus(uiFocusIdx);
+  }
+
+  function openArcade(kind) {
+    state.mode = 'arcade';
+    hideBarTv(false);
+    if (kind === 'invaders') {
+      arcadeTitleEl.textContent = '👾 Space Invaders';
+      arcadeHintEl.textContent = 'Setas/Joystick movem • Espaço/A atira • ESC ou B/Start sai';
+    } else {
+      arcadeTitleEl.textContent = '🧱 Tetris';
+      arcadeHintEl.textContent = 'Setas/Joystick movem • ⬆️/Espaço/A gira • ESC ou B/Start sai';
     }
+    overlayArcade.classList.remove('hidden');
+    arcadeRunner.start(kind);
   }
 
   function closeSubModals() {
+    if (state.mode === 'arcade') {
+      const earned = arcadeRunner.stop();
+      if (earned > 0) {
+        const pts = addScore(earned);
+        showToast(`🕹️ Fliperama concluído! +${pts} pontos somados!`);
+        updateHud();
+      }
+    }
     overlayPause.classList.add('hidden');
     overlayBackpack.classList.add('hidden');
+    overlayShelf2.classList.add('hidden');
     overlayBarShop.classList.add('hidden');
+    overlayArcade.classList.add('hidden');
     overlayJukebox.classList.add('hidden');
     if (state.mode !== 'start' && state.mode !== 'ended' && state.mode !== 'cutscene') {
       state.mode = 'playing';
@@ -486,7 +699,10 @@ async function boot() {
       if (saved.hasKey) endgame.grantKey();
       if (saved.gateOpened) {
         endgame.gateOpened = true;
+        player.setHoldingKey(false);
         player.setBounds({ maxX: WORLD.maxX });
+      } else if (saved.hasKey) {
+        player.setHoldingKey(true);
       }
       weapons.restore(saved.weapons);
       updateHud();
@@ -498,6 +714,8 @@ async function boot() {
 
   function finishGame(victory) {
     state.mode = 'ended';
+    arcadeRunner.stop();
+    hideBarTv(true);
     sound.stopMusic();
     barMazola.stopJukebox();
     document.getElementById('end-title').textContent = victory ? '🎉 Fase 1 Concluída!' : '💀 Game Over';
@@ -520,7 +738,10 @@ async function boot() {
     state.coins = 0;
     state.farts = 5;
     state.mode = 'playing';
+    state.ownedClothing.clear();
 
+    arcadeRunner.stop();
+    hideBarTv(true);
     player.reset();
     entities.reset();
     npcs.reset();
@@ -536,7 +757,9 @@ async function boot() {
     overlayStart.classList.add('hidden');
     overlayPause.classList.add('hidden');
     overlayBackpack.classList.add('hidden');
+    overlayShelf2.classList.add('hidden');
     overlayBarShop.classList.add('hidden');
+    overlayArcade.classList.add('hidden');
     overlayJukebox.classList.add('hidden');
     overlayEnd.classList.add('hidden');
     unlockEl.classList.add('hidden');
@@ -548,9 +771,11 @@ async function boot() {
     if (action === 'pause') {
       if (state.mode === 'playing') {
         state.mode = 'paused';
+        hideBarTv(false);
         document.getElementById('pause-save-status').textContent = '';
         overlayPause.classList.remove('hidden');
-      } else if (['paused', 'backpack', 'barShop', 'jukebox'].includes(state.mode)) {
+        applyUiFocus(0);
+      } else if (['paused', 'backpack', 'shelf2', 'barShop', 'arcade', 'jukebox'].includes(state.mode)) {
         closeSubModals();
       }
       return;
@@ -559,6 +784,8 @@ async function boot() {
     if (action === 'backpack') {
       if (state.mode === 'playing') {
         state.mode = 'backpack';
+        hideBarTv(false);
+        uiFocusIdx = 0;
         renderBackpackModal();
         overlayBackpack.classList.remove('hidden');
       } else if (state.mode === 'backpack') {
@@ -580,6 +807,7 @@ async function boot() {
       if (barMazola.inside) {
         barMazola.interactInside(player, {
           onExit: () => {
+            hideBarTv(true);
             barMazola.exit(player, endgame.gateOpened);
             sound.startStage1Music();
             showToast('Saiu do Bar do Mazola! Vá até o Portal 🌀');
@@ -587,27 +815,39 @@ async function boot() {
           },
           onOpenJukebox: () => {
             state.mode = 'jukebox';
+            hideBarTv(false);
+            uiFocusIdx = 0;
             renderJukeboxModal();
             overlayJukebox.classList.remove('hidden');
           },
           onCoxinha: () => {
             const maxL = (DIFFICULTY_LEVELS[state.difficulty] || DIFFICULTY_LEVELS.medium).lives;
             state.lives = Math.min(maxL, state.lives + 3);
+            player.triggerConsume('coxinha');
             showToast('🍗 Coxinha & Coca geladinha! +3 Vidas ❤️');
             updateHud();
           },
           onPinga: () => {
-            player.drunkTimer = 6;
-            showToast('☠️ Pinga da Caveira! Pirulito ficou tonto! 😵‍💫');
+            player.triggerConsume('pinga');
+            showToast('☠️ Pinga da Caveira! Pirulito ficou bêbado! 😵‍💫');
           },
           onFernando: () => showToast('🧑 Fernando: "Fala Pirulito! Bem-vindo ao Bar do Mazola!"'),
-          onTruco: () => showToast('🃏 Mesa de Truco! (Em breve Truco 3D multiplayer!)'),
+          onTruco: () => showToast('🃏 Mesa de Truco! Zap, 7 Copas, Espadilha e 7 Ouros na mesa!'),
+          onOpenShelf2: () => {
+            state.mode = 'shelf2';
+            hideBarTv(false);
+            uiFocusIdx = 0;
+            renderShelf2Modal();
+            overlayShelf2.classList.remove('hidden');
+          },
           onOpenBarShop: () => {
             state.mode = 'barShop';
+            hideBarTv(false);
+            uiFocusIdx = 0;
             renderBarShopModal();
             overlayBarShop.classList.remove('hidden');
           },
-          onArcade: () => showToast('🕹️ Fliperama clássico do Bar do Mazola!')
+          onOpenArcade: (kind) => openArcade(kind)
         });
         return;
       }
@@ -629,6 +869,7 @@ async function boot() {
         showToast(`🗑️ Lixo da Casa ${bin.houseNum} recolhido! (+${pts})`);
         if (state.trash >= WORLD.houseCount && !endgame.hasKey) {
           endgame.grantKey();
+          player.setHoldingKey(true);
           sound.unlockSecret();
           showUnlockShowcase({
             badge: '🔑 CHAVE CONQUISTADA!',
@@ -754,7 +995,7 @@ async function boot() {
     }
   }
 
-  const input = new InputController(canvas, handleAction, handleTapCanvas);
+  const input = new InputController(canvas, handleAction, handleTapCanvas, handleUiEvent);
 
   // Liga seletores de dificuldade no Menu e na Pausa
   document.querySelectorAll('.diff-btn').forEach((btn) => {
@@ -777,8 +1018,25 @@ async function boot() {
   document.getElementById('btn-pause').addEventListener('click', () => handleAction('pause'));
   document.getElementById('btn-backpack').addEventListener('click', () => handleAction('backpack'));
   document.getElementById('btn-close-backpack').addEventListener('click', closeSubModals);
+  document.getElementById('btn-close-shelf2').addEventListener('click', closeSubModals);
   document.getElementById('btn-close-bar-shop').addEventListener('click', closeSubModals);
+  document.getElementById('btn-close-arcade').addEventListener('click', closeSubModals);
+  document.getElementById('btn-stop-jukebox').addEventListener('click', () => {
+    barMazola.stopJukebox();
+    showToast('🔇 Jukebox parada.');
+    renderJukeboxModal();
+  });
   document.getElementById('btn-close-jukebox').addEventListener('click', closeSubModals);
+
+  // Navegação unificada por teclado em TODOS os menus (Setas + Enter/Space + ESC)
+  window.addEventListener('keydown', (e) => {
+    if (state.mode === 'playing' || state.mode === 'cutscene' || state.mode === 'arcade') return;
+    if (e.code === 'ArrowUp') { e.preventDefault(); handleUiEvent('up'); }
+    else if (e.code === 'ArrowDown') { e.preventDefault(); handleUiEvent('down'); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); handleUiEvent('left'); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); handleUiEvent('right'); }
+    else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); handleUiEvent('confirm'); }
+  });
   document.getElementById('hud-slot1').addEventListener('click', () => handleAction('slot0'));
   document.getElementById('hud-slot2').addEventListener('click', () => handleAction('slot1'));
   document.getElementById('btn-fullscreen').addEventListener('click', () => {
@@ -787,6 +1045,7 @@ async function boot() {
   });
   document.getElementById('btn-back-menu').addEventListener('click', () => {
     closeSubModals();
+    hideBarTv(true);
     sound.stopMusic();
     barMazola.stopJukebox();
     state.mode = 'start';
@@ -795,6 +1054,7 @@ async function boot() {
   });
   document.getElementById('btn-mute').addEventListener('click', (e) => {
     const muted = sound.toggleMute();
+    barMazola.setMuted(muted);
     e.currentTarget.textContent = muted ? '🔇' : '🔊';
   });
 
@@ -809,17 +1069,19 @@ async function boot() {
     requestAnimationFrame(animate);
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
+    input.pollGamepad(dt, state.mode);
 
     // Pausa global: se QUALQUER modal/overlay estiver aberto, congela 100% da simulação atrás!
     if (state.mode === 'playing' && !isUnlockModalOpen()) {
       const diff = DIFFICULTY_LEVELS[state.difficulty] || DIFFICULTY_LEVELS.medium;
       const moveVec = input.getMoveVector();
       player.update(dt, moveVec);
+      // Atualiza armas, empunhadura sincronizada na mão e efeitos (giz azul) tanto fora quanto dentro do Bar!
+      weapons.update(dt, entities, sky, barMazola.inside);
 
       if (!barMazola.inside) {
         world.update(dt, player.root.position.x);
         sky.update(dt, elapsed, player.root.position.x);
-        weapons.update(dt, entities, sky);
         npcs.update(dt, elapsed, player.root.position, player.facing, entities.enemies, (enemy) => {
           if (entities.defeatEnemy(enemy, player.facing)) awardEnemyDefeat(enemy);
         });
@@ -839,12 +1101,12 @@ async function boot() {
           diff.speedMult
         );
 
-        // Checa Portão / Chave / Portal
+        // Checa Portão / Chave / Portal (com animação 3D de abrir o cadeado!)
         if (!endgame.gateOpened && player.root.position.x >= WORLD.gateX - 1.6) {
           if (endgame.hasKey) {
-            endgame.tryOpenGate(player.root.position.x, () => {
+            endgame.tryOpenGate(player, () => {
               player.setBounds({ maxX: WORLD.maxX });
-              showToast('🔓 Portão aberto! Visite o Bar do Mazola ou siga para o Portal 🌀!');
+              showToast('🔓 Cadeado aberto! Visite o Bar do Mazola ou siga para o Portal 🌀!');
               updateHud();
             });
           } else if (state.gateWarnCooldown <= 0) {
@@ -875,14 +1137,36 @@ async function boot() {
           shakeY = (Math.random() - 0.5) * amp;
         }
         camera.position.y = 6.1 + shakeY;
-        camera.lookAt(camera.position.x - 0.6 + shakeX, 1.35 + shakeY, -1.6);
+        const drunkTilt = player.drunkTimer > 0 ? Math.sin(elapsed * 3.5) * 0.14 : 0;
+        camera.lookAt(camera.position.x - 0.6 + shakeX + drunkTilt * 2.5, 1.35 + shakeY + Math.cos(elapsed * 2.8) * (player.drunkTimer > 0 ? 0.18 : 0), -1.6);
       } else {
-        // Câmera aconchegante dentro do Bar do Mazola 3D
-        const targetX = THREE.MathUtils.clamp(player.root.position.x, barMazola.interiorOriginX + 5.5, barMazola.interiorOriginX + 20.5);
+        // Câmera aconchegante dentro do Bar do Mazola 3D (alcance até os fliperamas X = 29)
+        const targetX = THREE.MathUtils.clamp(player.root.position.x, barMazola.interiorOriginX + 5.5, barMazola.interiorOriginX + 26.5);
         camera.position.x += (targetX - camera.position.x) * Math.min(1, dt * 6);
-        camera.position.y = 4.6;
+        const drunkSway = player.drunkTimer > 0 ? Math.sin(elapsed * 3.6) * 0.28 : 0;
+        camera.position.y = 4.6 + (player.drunkTimer > 0 ? Math.cos(elapsed * 2.9) * 0.16 : 0);
         camera.position.z = 9.5;
-        camera.lookAt(camera.position.x, 1.5, -2.5);
+        camera.lookAt(camera.position.x + drunkSway, 1.5, -2.5);
+
+        // Anima as telas 3D dos fliperamas e toca o som 8-bit com efeito espacial de distância!
+        barMazola.updateArcadeScreens(elapsed);
+        barMazola.updateSpatialArcadeAudio(dt, player.root.position.x);
+
+        // Projeta a TV com vídeo real do YouTube exatamente sobre a moldura 3D
+        const tvRect = barMazola.projectTvToScreen(camera, window.innerWidth, window.innerHeight);
+        if (tvRect) {
+          if (!state.tvActive) {
+            barTvFrame.src = BAR_TV_EMBED_URL;
+            state.tvActive = true;
+          }
+          barTvWrap.style.left = `${tvRect.left}px`;
+          barTvWrap.style.top = `${tvRect.top}px`;
+          barTvWrap.style.width = `${tvRect.width}px`;
+          barTvWrap.style.height = `${tvRect.height}px`;
+          barTvWrap.classList.remove('hidden');
+        } else {
+          hideBarTv(false);
+        }
       }
 
       updateHud();

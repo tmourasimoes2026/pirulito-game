@@ -45,44 +45,13 @@ function createPaverTexture() {
   return tex;
 }
 
-function createGrassTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#4c9c3e';
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Manchas orgânicas suaves de variação de gramado
-  for (let i = 0; i < 90; i++) {
-    const cx = (i * 73) % 256;
-    const cy = (i * 119) % 256;
-    const r = 18 + (i % 5) * 8;
-    const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
-    grad.addColorStop(0, i % 2 === 0 ? 'rgba(104, 190, 74, 0.35)' : 'rgba(54, 128, 46, 0.32)');
-    grad.addColorStop(1, 'rgba(76, 156, 62, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Fios finos sutis de grama
-  for (let i = 0; i < 420; i++) {
-    const x = (i * 41) % 256;
-    const y = (i * 67) % 256;
-    ctx.strokeStyle = i % 3 === 0 ? 'rgba(132, 212, 92, 0.45)' : 'rgba(46, 114, 40, 0.35)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + ((i % 3) - 1) * 2, y - 6);
-    ctx.stroke();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
+function createGrassTexture(repeatX = 95, repeatY = 14) {
+  const loader = new THREE.TextureLoader();
+  const tex = loader.load('./textures/grass-tile.jpg');
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(55, 5);
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = 8;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -150,9 +119,16 @@ function buildInstancedWindGrass(scene, grassModel, housePositions) {
     placements.push([fx, 0.0, fz, 0.85 + ((Math.floor(fx) % 3) * 0.18), fx * 0.7]);
   }
 
-  // Gramado ao fundo atrás das casas
-  for (let bx = 4; bx < WORLD.gateX; bx += 3.2) {
-    const bz = -11.4 - ((bx * 0.53) % 3.6);
+  // Gramado ao fundo atrás das casas e em volta das piscinas
+  for (const { x } of housePositions) {
+    // Tufos delicados ao lado e atrás do deck de cada piscina (nunca dentro da água!)
+    placements.push([x - 6.85, 0.0, -7.2, 0.85, 0.4]);
+    placements.push([x - 6.75, 0.0, -5.6, 0.78, 1.8]);
+    placements.push([x - 5.2, 0.0, -9.4, 0.9, 2.4]);
+    placements.push([x - 4.1, 0.0, -9.6, 0.85, 0.9]);
+  }
+  for (let bx = 4; bx < WORLD.gateX; bx += 2.8) {
+    const bz = -10.8 - ((bx * 0.53) % 4.2);
     placements.push([bx, 0.0, bz, 1.0 + ((Math.floor(bx) % 3) * 0.2), bx * 0.9]);
   }
 
@@ -219,7 +195,7 @@ function createHouseSign(number) {
 }
 
 // Casa Oficial do Condomínio Carpe Diem Village (fiel ao 2D: térrea moderna branca, platibanda reta, ripado madeira, porta pivotante, pergolado preto e pisantes)
-function createCarpeDiemHouse(houseNum, woodTex) {
+function createCarpeDiemHouse(houseNum, woodTex, gardenGrassTex) {
   const group = new THREE.Group();
 
   const whiteWall = new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.72 });
@@ -322,10 +298,10 @@ function createCarpeDiemHouse(houseNum, woodTex) {
     group.add(step);
   }
 
-  // Jardim frontal bem demarcado (gramado elevado + borda de pedras + plantas ornamentais)
+  // Jardim frontal bem demarcado com textura HD de grama + borda de concreto + plantas ornamentais
   const frontGarden = new THREE.Mesh(
     new THREE.BoxGeometry(8.6, 0.06, 2.55),
-    new THREE.MeshStandardMaterial({ color: 0x4ca640, roughness: 0.9 })
+    new THREE.MeshStandardMaterial({ map: gardenGrassTex, roughness: 0.9 })
   );
   frontGarden.position.set(0.3, 0.03, 3.05);
   frontGarden.receiveShadow = true;
@@ -647,11 +623,11 @@ export function buildCondoScene(scene, models) {
   backWalk.receiveShadow = true;
   scene.add(backWalk);
 
-  // Gramado ao fundo (onde ficam as 15 casas do condomínio)
-  const grassTex = createGrassTexture();
+  // Gramado ao fundo (onde ficam as 15 casas e piscinas do condomínio)
+  const backGrassTex = createGrassTexture(95, 14);
   const backGrass = new THREE.Mesh(
     new THREE.PlaneGeometry(totalLen, 24),
-    new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ map: backGrassTex, roughness: 0.95 })
   );
   backGrass.rotation.x = -Math.PI / 2;
   backGrass.position.set(centerX, -0.01, -15.5);
@@ -667,9 +643,10 @@ export function buildCondoScene(scene, models) {
   frontCurb.receiveShadow = true;
   scene.add(frontCurb);
 
+  const frontGrassTex = createGrassTexture(95, 6);
   const frontGrass = new THREE.Mesh(
     new THREE.PlaneGeometry(totalLen, 10),
-    new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ map: frontGrassTex, roughness: 0.95 })
   );
   frontGrass.rotation.x = -Math.PI / 2;
   frontGrass.position.set(centerX, -0.01, 9.5);
@@ -711,6 +688,7 @@ export function buildCondoScene(scene, models) {
 
   // 15 Casas oficiais da Fase 1 (Jardim Europa: 1..13, 29, 30) — arquitetura fiel do condomínio Carpe Diem!
   const woodTex = createWoodSlatsTexture();
+  const gardenGrassTex = createGrassTexture(4, 2);
   const housePositions = [];
   const poolWaters = [];
   let englandFlag = null;
@@ -720,7 +698,7 @@ export function buildCondoScene(scene, models) {
     const x = WORLD.firstHouseX + i * WORLD.houseSpacing;
     housePositions.push({ houseNum, x });
 
-    const { group: houseGroup, poolWater } = createCarpeDiemHouse(houseNum, woodTex);
+    const { group: houseGroup, poolWater } = createCarpeDiemHouse(houseNum, woodTex, gardenGrassTex);
     houseGroup.position.set(x, 0.04, -7.2);
     scene.add(houseGroup);
     poolWaters.push(poolWater);

@@ -1,11 +1,15 @@
 export class InputController {
-  constructor(canvas, onAction, onTapCanvas) {
+  constructor(canvas, onAction, onTapCanvas, onUiEvent = null) {
     this.canvas = canvas;
     this.onAction = onAction;
     this.onTapCanvas = onTapCanvas;
+    this.onUiEvent = onUiEvent;
 
     this.keys = new Set();
     this.joyVec = { x: 0, z: 0 };
+    this.gpVec = { x: 0, z: 0 };
+    this._gpPrev = {};
+    this._gpNavCd = 0;
     this.isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
     this._bindKeyboard();
@@ -121,9 +125,72 @@ export class InputController {
     });
   }
 
+  pollGamepad(dt, mode = 'playing') {
+    this.gpVec.x = 0;
+    this.gpVec.z = 0;
+    if (!navigator.getGamepads || mode === 'arcade') return;
+    const pads = navigator.getGamepads();
+    let pad = null;
+    for (const p of pads) {
+      if (p && p.connected) { pad = p; break; }
+    }
+    if (!pad) return;
+
+    const pressed = (idx) => Boolean(pad.buttons[idx]?.pressed);
+    const justPressed = (idx) => {
+      const cur = pressed(idx);
+      const prev = Boolean(this._gpPrev[idx]);
+      this._gpPrev[idx] = cur;
+      return cur && !prev;
+    };
+
+    const axX = Math.abs(pad.axes[0] || 0) > 0.22 ? pad.axes[0] : 0;
+    const axY = Math.abs(pad.axes[1] || 0) > 0.22 ? pad.axes[1] : 0;
+    const dLeft = pressed(14) ? -1 : 0;
+    const dRight = pressed(15) ? 1 : 0;
+    const dUp = pressed(12) ? -1 : 0;
+    const dDown = pressed(13) ? 1 : 0;
+
+    if (mode !== 'playing') {
+      // Navegação por Joystick em TODOS os menus (Start, Pausa, Mochila, Prateleira 2, Prateleira 3, Jukebox, Fim)
+      this._gpNavCd = Math.max(0, this._gpNavCd - dt);
+      const navX = axX < -0.5 || dLeft < 0 ? -1 : axX > 0.5 || dRight > 0 ? 1 : 0;
+      const navY = axY < -0.5 || dUp < 0 ? -1 : axY > 0.5 || dDown > 0 ? 1 : 0;
+      if (this._gpNavCd <= 0 && (navX !== 0 || navY !== 0)) {
+        this._gpNavCd = 0.18;
+        if (this.onUiEvent) {
+          if (navY < 0) this.onUiEvent('up');
+          else if (navY > 0) this.onUiEvent('down');
+          else if (navX < 0) this.onUiEvent('left');
+          else if (navX > 0) this.onUiEvent('right');
+        }
+      }
+      if (justPressed(0) || justPressed(2)) {
+        if (this.onUiEvent) this.onUiEvent('confirm');
+      }
+      if (justPressed(1) || justPressed(8) || justPressed(9)) {
+        if (this.onUiEvent) this.onUiEvent('back');
+      }
+      return;
+    }
+
+    this.gpVec.x = Math.max(-1, Math.min(1, axX + dLeft + dRight));
+    this.gpVec.z = Math.max(-1, Math.min(1, axY + dUp + dDown));
+
+    if (justPressed(0)) this.onAction('jump');
+    if (justPressed(2)) this.onAction('hand');
+    if (justPressed(1)) this.onAction('kick');
+    if (justPressed(3)) this.onAction('bat');
+    if (justPressed(4)) this.onAction('slot0');
+    if (justPressed(5)) this.onAction('slot1');
+    if (justPressed(6) || justPressed(7)) this.onAction('fart');
+    if (justPressed(8)) this.onAction('backpack');
+    if (justPressed(9)) this.onAction('pause');
+  }
+
   getMoveVector() {
-    let x = this.joyVec.x;
-    let z = this.joyVec.z;
+    let x = this.joyVec.x + this.gpVec.x;
+    let z = this.joyVec.z + this.gpVec.z;
 
     if (this.keys.has('ArrowLeft')) x -= 1;
     if (this.keys.has('ArrowRight')) x += 1;
